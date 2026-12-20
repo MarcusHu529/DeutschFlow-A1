@@ -21,9 +21,43 @@ function loadDeutschFlow() {
     removeItem: (k) => { memoryStore.delete(k); }
   };
 
+  const audioCalls = [];
+  class MockAudioContext {
+    constructor() {
+      this.state = 'running';
+      this.currentTime = 0;
+      this.destination = {};
+    }
+    resume() { return Promise.resolve(); }
+    createOscillator() {
+      const rec = { type: '', freqs: [], started: false, stopped: false };
+      audioCalls.push(rec);
+      return {
+        get type() { return rec.type; },
+        set type(v) { rec.type = v; },
+        frequency: {
+          setValueAtTime: (freq, time) => { rec.freqs.push({ freq, time }); }
+        },
+        connect: () => {},
+        start: () => { rec.started = true; },
+        stop: () => { rec.stopped = true; }
+      };
+    }
+    createGain() {
+      return {
+        gain: {
+          setValueAtTime: () => {},
+          exponentialRampToValueAtTime: () => {}
+        },
+        connect: () => {}
+      };
+    }
+  }
+
   const sandbox = {
     window: {
-      localStorage: mockLocalStorage
+      localStorage: mockLocalStorage,
+      AudioContext: MockAudioContext
     },
     console,
     Date,
@@ -48,10 +82,10 @@ function loadDeutschFlow() {
   vm.createContext(sandbox);
   vm.runInContext(match[1], sandbox, { filename: 'index.html' });
   assert.ok(sandbox.window.DeutschFlow, 'window.DeutschFlow API must be exposed');
-  return sandbox.window.DeutschFlow;
+  return { DF: sandbox.window.DeutschFlow, audioCalls };
 }
 
-const DF = loadDeutschFlow();
+const { DF, audioCalls } = loadDeutschFlow();
 
 test('BUILTIN_CHAPTERS pass strict Schema 1.0 validation with expected counts', () => {
   const res = DF.Validator.validateChaptersPayload({
@@ -443,4 +477,47 @@ test('SRS predictRatingLabels uses unified X/3 · interval format across all sta
       assert.doesNotMatch(val, /cards|→|Check/);
     }
   }
+});
+
+test('DEFAULT_SETTINGS includes theme and soundEffects and backup preserves them', () => {
+  assert.equal(DF.DEFAULT_SETTINGS.theme, 'light');
+  assert.equal(DF.DEFAULT_SETTINGS.soundEffects, true);
+
+  const exported = DF.buildBackupObject({
+    settings: { ...DF.DEFAULT_SETTINGS, theme: 'dark', soundEffects: false },
+    srs: {},
+    exerciseProgress: { cloze: {}, grammar: {} },
+    activeSession: null,
+    customChapters: []
+  });
+  const res = DF.Validator.validateBackupPayload(JSON.stringify(exported));
+  assert.equal(res.ok, true);
+  assert.equal(res.backup.settings.theme, 'dark');
+  assert.equal(res.backup.settings.soundEffects, false);
+});
+
+test('SoundFX plays distinct ascending sine chime for correct and descending triangle tone for wrong', () => {
+  audioCalls.length = 0;
+
+  assert.equal(DF.SoundFX.playQuizFeedback('exact', true), 'correct');
+  assert.equal(audioCalls.length, 3);
+  assert.deepEqual(audioCalls.map((o) => o.type), ['sine', 'sine', 'sine']);
+  assert.deepEqual(audioCalls.map((o) => o.freqs[0].freq), [523.25, 659.25, 783.99]);
+  assert.ok(audioCalls.every((o) => o.started && o.stopped));
+
+  audioCalls.length = 0;
+  assert.equal(DF.SoundFX.playQuizFeedback('capitalization', true), 'correct');
+  assert.equal(audioCalls.length, 3);
+  assert.deepEqual(audioCalls.map((o) => o.type), ['sine', 'sine', 'sine']);
+
+  audioCalls.length = 0;
+  assert.equal(DF.SoundFX.playQuizFeedback('wrong', true), 'wrong');
+  assert.equal(audioCalls.length, 2);
+  assert.deepEqual(audioCalls.map((o) => o.type), ['triangle', 'triangle']);
+  assert.deepEqual(audioCalls.map((o) => o.freqs[0].freq), [246.94, 196.00]);
+  assert.ok(audioCalls.every((o) => o.started && o.stopped));
+
+  audioCalls.length = 0;
+  assert.equal(DF.SoundFX.playQuizFeedback('exact', false), 'muted');
+  assert.equal(audioCalls.length, 0);
 });

@@ -52,37 +52,34 @@ def draw_icon_canvas(size: int) -> Image.Image:
 
     # --- Letter D ---
     d_left = int(w * 0.20)
-    d_spine_mid = d_left + stroke // 2
-    d_arc_right = int(w * 0.475)
-    d_straight_end = int(w * 0.31)
-    # Left vertical bar
-    draw.rectangle([d_left, top_y, d_left + stroke, bot_y], fill=WHITE)
-    # Top & bottom horizontal bridges
-    draw.rectangle([d_left, top_y, d_straight_end, top_y + stroke], fill=WHITE)
-    draw.rectangle([d_left, bot_y - stroke, d_straight_end, bot_y], fill=WHITE)
-    # Outer semicircle arc for D using pieslice + inner cutout
-    arc_h = bot_y - top_y
-    arc_left = d_straight_end - arc_h // 2
-    arc_right = d_straight_end + arc_h // 2
-    draw.ellipse([arc_left, top_y, arc_right, bot_y], fill=WHITE)
-    # Cut interior D bowl cleanly
+    d_straight_end = int(w * 0.305)
+    r = (bot_y - top_y) // 2
+    inner_r = r - stroke
+    # Straight left body up to curve tangent
+    draw.rectangle([d_left, top_y, d_straight_end, bot_y], fill=WHITE)
+    # Outer right-half semicircle ONLY (no bulge past d_left)
+    draw.pieslice(
+        [d_straight_end - r, top_y, d_straight_end + r, bot_y],
+        start=-90,
+        end=90,
+        fill=WHITE,
+    )
+    # Cut interior D bowl cleanly with straight left edge + right-half semicircle
     draw.rectangle(
-        [d_left + stroke, top_y + stroke, d_straight_end, bot_y - stroke],
+        [d_left + stroke, top_y + stroke, d_straight_end + 1, bot_y - stroke],
         fill=BG,
     )
-    draw.ellipse(
+    draw.pieslice(
         [
-            arc_left + stroke,
+            d_straight_end - inner_r,
             top_y + stroke,
-            arc_right - stroke,
+            d_straight_end + inner_r,
             bot_y - stroke,
         ],
+        start=-90,
+        end=90,
         fill=BG,
     )
-    # Re-ensure clean vertical spine on left side
-    draw.rectangle([d_left, top_y, d_left + stroke, bot_y], fill=WHITE)
-    # Rounded corner polish caps on D spine
-    _ = d_spine_mid, d_arc_right
 
     # --- Letter F ---
     f_left = int(w * 0.57)
