@@ -1,0 +1,1094 @@
+{
+  "schemaVersion": "1.0",
+  "chapters": [
+    {
+      "id": "ch01",
+      "number": 1,
+      "titleDe": "Hallo! Ich bin...",
+      "titleEn": "Hello! I am...",
+      "level": "A1",
+      "sourceNote": "Starter · Kapitel 1 (Begrüßung & Vorstellen)",
+      "vocab": [
+        {
+          "id": "ch01_v01",
+          "article": "der",
+          "word": "Name",
+          "plural": "die Namen",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "name",
+          "exampleDe": "Wie ist Ihr Name?",
+          "exampleEn": "What is your name? (formal)",
+          "note": "Formal uses \"Ihr Name\", informal uses \"dein Name\"."
+        },
+        {
+          "id": "ch01_v02",
+          "article": "die",
+          "word": "Stadt",
+          "plural": "die Städte",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "city",
+          "exampleDe": "Berlin ist eine große Stadt.",
+          "exampleEn": "Berlin is a big city.",
+          "note": "Plural adds an umlaut: die Städte."
+        },
+        {
+          "id": "ch01_v03",
+          "article": "das",
+          "word": "Land",
+          "plural": "die Länder",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "country",
+          "exampleDe": "Aus welchem Land kommen Sie?",
+          "exampleEn": "Which country do you come from?",
+          "note": "Plural: die Länder (with umlaut ä)."
+        },
+        {
+          "id": "ch01_v04",
+          "article": "die",
+          "word": "Sprache",
+          "plural": "die Sprachen",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "language",
+          "exampleDe": "Ich lerne eine neue Sprache.",
+          "exampleEn": "I am learning a new language.",
+          "note": "Nouns ending in -e are very often feminine (die)."
+        },
+        {
+          "id": "ch01_v05",
+          "article": "der",
+          "word": "Freund",
+          "plural": "die Freunde",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "friend (male)",
+          "exampleDe": "Das ist mein Freund Lukas.",
+          "exampleEn": "This is my friend Lukas.",
+          "note": "Female friend: die Freundin (die Freundinnen)."
+        },
+        {
+          "id": "ch01_v06",
+          "article": "die",
+          "word": "Nummer",
+          "plural": "die Nummern",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "number",
+          "exampleDe": "Wie ist Ihre Telefonnummer?",
+          "exampleEn": "What is your phone number?",
+          "note": "Common compound: die Telefonnummer."
+        },
+        {
+          "id": "ch01_v07",
+          "article": "das",
+          "word": "Wort",
+          "plural": "die Wörter",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "word",
+          "exampleDe": "Wie heißt das Wort auf Deutsch?",
+          "exampleEn": "How do you say that word in German?",
+          "note": "\"die Wörter\" = individual words; \"die Worte\" = connected speech."
+        },
+        {
+          "id": "ch01_v08",
+          "article": "die (Pl.)",
+          "word": "Leute",
+          "plural": "nur Plural",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "people",
+          "exampleDe": "Die Leute hier sind sehr nett.",
+          "exampleEn": "The people here are very nice.",
+          "note": "Plural-only noun — always takes \"die\" and plural verb forms."
+        },
+        {
+          "id": "ch01_v09",
+          "article": "",
+          "word": "kommen",
+          "plural": "ich komme, du kommst, er kommt",
+          "partOfSpeech": "Verb",
+          "meaningEn": "to come",
+          "exampleDe": "Ich komme aus China.",
+          "exampleEn": "I come from China.",
+          "note": "Frequently paired with \"aus\" for origin."
+        },
+        {
+          "id": "ch01_v10",
+          "article": "",
+          "word": "wohnen",
+          "plural": "ich wohne, du wohnst, er wohnt",
+          "partOfSpeech": "Verb",
+          "meaningEn": "to live / reside",
+          "exampleDe": "Wir wohnen in Hamburg.",
+          "exampleEn": "We live in Hamburg.",
+          "note": "Use \"in\" + city/country after wohnen."
+        },
+        {
+          "id": "ch01_v11",
+          "article": "",
+          "word": "heißen",
+          "plural": "ich heiße, du heißt, er heißt",
+          "partOfSpeech": "Verb",
+          "meaningEn": "to be called",
+          "exampleDe": "Wie heißt du?",
+          "exampleEn": "What is your name?",
+          "note": "Notice: \"du heißt\" omits the extra -s because of ß."
+        },
+        {
+          "id": "ch01_v12",
+          "article": "",
+          "word": "sprechen",
+          "plural": "ich spreche, du sprichst, er spricht",
+          "partOfSpeech": "Verb",
+          "meaningEn": "to speak",
+          "exampleDe": "Sprichst du Englisch und Deutsch?",
+          "exampleEn": "Do you speak English and German?",
+          "note": "Vowel change e → i for du/er/sie/es."
+        }
+      ],
+      "cloze": [
+        {
+          "id": "ch01_c01",
+          "promptEn": "Complete the self-introduction:",
+          "sentenceParts": [
+            "Hallo, ich ",
+            " aus Deutschland und ",
+            " in Dresden."
+          ],
+          "answers": [
+            "komme",
+            "wohne"
+          ],
+          "wordBank": [
+            "komme",
+            "kommst",
+            "wohne",
+            "wohnst",
+            "bin"
+          ],
+          "fullSentenceDe": "Hallo, ich komme aus Deutschland und wohne in Dresden.",
+          "explanationEn": "With \"ich\", regular verbs take the \"-e\" ending (komme, wohne).",
+          "explanationDe": "Bei \"ich\" enden regelmäßige Verben im Präsens auf \"-e\" (komme, wohne)."
+        },
+        {
+          "id": "ch01_c02",
+          "promptEn": "Ask politely for someone’s name (remember noun capitalization!):",
+          "sentenceParts": [
+            "Entschuldigung, wie ist Ihr ",
+            "?"
+          ],
+          "answers": [
+            "Name"
+          ],
+          "wordBank": [
+            "Name",
+            "Land",
+            "Stadt",
+            "Nummer"
+          ],
+          "fullSentenceDe": "Entschuldigung, wie ist Ihr Name?",
+          "explanationEn": "German nouns like \"Name\" are always capitalized. Formal \"Ihr\" asks politely.",
+          "explanationDe": "Deutsche Nomen wie \"Name\" werden immer großgeschrieben. Mit \"Ihr\" fragt man höflich."
+        },
+        {
+          "id": "ch01_c03",
+          "promptEn": "Fill in the correct article for the city:",
+          "sentenceParts": [
+            "München ist eine schöne ",
+            " in Süddeutschland."
+          ],
+          "answers": [
+            "Stadt"
+          ],
+          "wordBank": [
+            "Stadt",
+            "Land",
+            "Freund",
+            "Name"
+          ],
+          "fullSentenceDe": "München ist eine schöne Stadt in Süddeutschland.",
+          "explanationEn": "\"eine schöne\" requires a feminine noun: die Stadt.",
+          "explanationDe": "\"eine schöne\" verlangt ein feminines Nomen: die Stadt."
+        },
+        {
+          "id": "ch01_c04",
+          "promptEn": "Complete the verb form for \"du\":",
+          "sentenceParts": [
+            "Welche Sprachen ",
+            " du?"
+          ],
+          "answers": [
+            "sprichst"
+          ],
+          "wordBank": [
+            "sprichst",
+            "spreche",
+            "spricht",
+            "sprechen"
+          ],
+          "fullSentenceDe": "Welche Sprachen sprichst du?",
+          "explanationEn": "\"sprechen\" is stem-changing: e → i in du sprichst / er spricht.",
+          "explanationDe": "\"sprechen\" hat einen Vokalwechsel (e → i): du sprichst / er spricht."
+        },
+        {
+          "id": "ch01_c05",
+          "promptEn": "Complete the question about someone’s origin:",
+          "sentenceParts": [
+            "Woher ",
+            " Anna und Tom?"
+          ],
+          "answers": [
+            "kommen"
+          ],
+          "wordBank": [
+            "kommen",
+            "kommt",
+            "kommst",
+            "komme"
+          ],
+          "fullSentenceDe": "Woher kommen Anna und Tom?",
+          "explanationEn": "\"Anna und Tom\" is plural (sie), so the verb ends in \"-en\": kommen.",
+          "explanationDe": "\"Anna und Tom\" ist Plural (sie), deshalb lautet die Verbform \"kommen\"."
+        }
+      ],
+      "grammar": [
+        {
+          "id": "ch01_g01",
+          "type": "mcq",
+          "grammarTopic": "Verbkonjugation (Präsens)",
+          "questionDe": "Woher ___ du?",
+          "questionEn": "Choose the correct verb form for \"du\":",
+          "options": [
+            "komme",
+            "kommst",
+            "kommt",
+            "kommen"
+          ],
+          "correctIndex": 1,
+          "explanationEn": "Second-person singular (\"du\") takes the ending \"-st\": du kommst.",
+          "explanationDe": "In der 2. Person Singular (\"du\") bekommt das Verb die Endung \"-st\": du kommst."
+        },
+        {
+          "id": "ch01_g02",
+          "type": "mcq",
+          "grammarTopic": "W-Fragen",
+          "questionDe": "___ heißt du?",
+          "questionEn": "Choose the right question word to ask someone’s name:",
+          "options": [
+            "Wo",
+            "Woher",
+            "Wie",
+            "Wer"
+          ],
+          "correctIndex": 2,
+          "explanationEn": "German uses \"Wie heißt du?\" (literally \"How are you called?\").",
+          "explanationDe": "Nach dem Namen fragt man auf Deutsch mit \"Wie\": Wie heißt du?"
+        },
+        {
+          "id": "ch01_g03",
+          "type": "conjugation",
+          "grammarTopic": "Verbkonjugation: sein",
+          "infinitive": "sein",
+          "subject": "wir",
+          "questionDe": "Wir ___ aus Österreich.",
+          "questionEn": "Conjugate \"sein\" (to be) for \"wir\":",
+          "answer": "sind",
+          "options": [
+            "bin",
+            "bist",
+            "ist",
+            "sind"
+          ],
+          "correctIndex": 3,
+          "explanationEn": "\"sein\" is irregular: ich bin, du bist, er/sie ist, wir sind, ihr seid, sie/Sie sind.",
+          "explanationDe": "\"sein\" ist unregelmäßig: ich bin, du bist, er/sie ist, wir sind."
+        },
+        {
+          "id": "ch01_g04",
+          "type": "conjugation",
+          "grammarTopic": "Verbkonjugation: heißen",
+          "infinitive": "heißen",
+          "subject": "er",
+          "questionDe": "Er ___ Markus.",
+          "questionEn": "Conjugate \"heißen\" for \"er\":",
+          "answer": "heißt",
+          "options": [
+            "heiße",
+            "heißt",
+            "heißen",
+            "heißst"
+          ],
+          "correctIndex": 1,
+          "explanationEn": "Third-person singular (\"er\") takes \"-t\": er heißt.",
+          "explanationDe": "In der 3. Person Singular (\"er\") endet das Verb auf \"-t\": er heißt."
+        },
+        {
+          "id": "ch01_g05",
+          "type": "reorder",
+          "grammarTopic": "Wortstellung (V2)",
+          "questionEn": "Build the German statement: \"Today I am learning German.\"",
+          "tokens": [
+            "lerne",
+            "Deutsch.",
+            "Heute",
+            "ich"
+          ],
+          "correctOrder": [
+            "Heute",
+            "lerne",
+            "ich",
+            "Deutsch."
+          ],
+          "fullSentenceDe": "Heute lerne ich Deutsch.",
+          "explanationEn": "In statements, the conjugated verb MUST stay in position 2 (V2). When \"Heute\" is first, the subject moves after the verb.",
+          "explanationDe": "Im Aussagesatz steht das konjugierte Verb immer auf Position 2 (V2): Heute lerne ich Deutsch."
+        },
+        {
+          "id": "ch01_g06",
+          "type": "reorder",
+          "grammarTopic": "Ja/Nein-Frage (V1)",
+          "questionEn": "Build the yes/no question: \"Do you live in Vienna?\"",
+          "tokens": [
+            "Wien?",
+            "du",
+            "Wohnst",
+            "in"
+          ],
+          "correctOrder": [
+            "Wohnst",
+            "du",
+            "in",
+            "Wien?"
+          ],
+          "fullSentenceDe": "Wohnst du in Wien?",
+          "explanationEn": "In yes/no questions, the conjugated verb moves to position 1 (V1).",
+          "explanationDe": "In Ja/Nein-Fragen steht das konjugierte Verb auf Position 1: Wohnst du in Wien?"
+        }
+      ]
+    },
+    {
+      "id": "ch02",
+      "number": 2,
+      "titleDe": "Im Café & Einkaufen",
+      "titleEn": "At the Café & Shopping",
+      "level": "A1",
+      "sourceNote": "Starter · Kapitel 2 (Essen, Trinken & Preise)",
+      "vocab": [
+        {
+          "id": "ch02_v01",
+          "article": "der",
+          "word": "Kaffee",
+          "plural": "die Kaffees",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "coffee",
+          "exampleDe": "Ich trinke gern einen Kaffee.",
+          "exampleEn": "I like to drink a coffee.",
+          "note": "Accusative masculine: \"einen Kaffee\"."
+        },
+        {
+          "id": "ch02_v02",
+          "article": "der",
+          "word": "Tee",
+          "plural": "die Tees",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "tea",
+          "exampleDe": "Möchten Sie einen Tee mit Zitrone?",
+          "exampleEn": "Would you like a tea with lemon?",
+          "note": "Drinks are often masculine (der Kaffee, der Tee, der Saft), except das Wasser / die Milch."
+        },
+        {
+          "id": "ch02_v03",
+          "article": "das",
+          "word": "Wasser",
+          "plural": "die Wässer",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "water",
+          "exampleDe": "Ein Glas Wasser, bitte.",
+          "exampleEn": "A glass of water, please.",
+          "note": "Usually uncountable; \"Mineralwasser\" = sparkling/mineral water."
+        },
+        {
+          "id": "ch02_v04",
+          "article": "das",
+          "word": "Brot",
+          "plural": "die Brote",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "bread",
+          "exampleDe": "Das Brot ist frisch und warm.",
+          "exampleEn": "The bread is fresh and warm.",
+          "note": "Compare: das Brot (loaf) vs. das Brötchen (roll)."
+        },
+        {
+          "id": "ch02_v05",
+          "article": "die",
+          "word": "Milch",
+          "plural": "nur Singular",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "milk",
+          "exampleDe": "Ich kaufe Milch im Supermarkt.",
+          "exampleEn": "I buy milk at the supermarket.",
+          "note": "No standard plural form."
+        },
+        {
+          "id": "ch02_v06",
+          "article": "der",
+          "word": "Apfel",
+          "plural": "die Äpfel",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "apple",
+          "exampleDe": "Der Apfel kostet einen Euro.",
+          "exampleEn": "The apple costs one euro.",
+          "note": "Plural adds umlaut: die Äpfel."
+        },
+        {
+          "id": "ch02_v07",
+          "article": "die",
+          "word": "Rechnung",
+          "plural": "die Rechnungen",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "bill / check",
+          "exampleDe": "Die Rechnung, bitte!",
+          "exampleEn": "The check, please!",
+          "note": "Nouns ending in -ung are ALWAYS feminine (die)."
+        },
+        {
+          "id": "ch02_v08",
+          "article": "der",
+          "word": "Tisch",
+          "plural": "die Tische",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "table",
+          "exampleDe": "Ist der Tisch noch frei?",
+          "exampleEn": "Is the table still free?",
+          "note": "Useful café phrase: \"Haben Sie einen Tisch für zwei?\""
+        },
+        {
+          "id": "ch02_v09",
+          "article": "das",
+          "word": "Brötchen",
+          "plural": "die Brötchen",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "bread roll",
+          "exampleDe": "Ich nehme zwei Brötchen.",
+          "exampleEn": "I will take two bread rolls.",
+          "note": "Nouns ending in -chen are ALWAYS neuter (das)."
+        },
+        {
+          "id": "ch02_v10",
+          "article": "",
+          "word": "bestellen",
+          "plural": "ich bestelle, du bestellst",
+          "partOfSpeech": "Verb",
+          "meaningEn": "to order",
+          "exampleDe": "Wir möchten jetzt bestellen.",
+          "exampleEn": "We would like to order now.",
+          "note": "Inseparable prefix \"be-\"."
+        },
+        {
+          "id": "ch02_v11",
+          "article": "",
+          "word": "bezahlen",
+          "plural": "ich bezahle, du bezahlst",
+          "partOfSpeech": "Verb",
+          "meaningEn": "to pay",
+          "exampleDe": "Kann ich mit Karte bezahlen?",
+          "exampleEn": "Can I pay by card?",
+          "note": "\"bar bezahlen\" = pay in cash."
+        },
+        {
+          "id": "ch02_v12",
+          "article": "",
+          "word": "lecker",
+          "plural": "Adjektiv",
+          "partOfSpeech": "Adjektiv",
+          "meaningEn": "delicious",
+          "exampleDe": "Der Kuchen ist sehr lecker!",
+          "exampleEn": "The cake is very delicious!",
+          "note": "Everyday spoken compliment for food and drinks."
+        }
+      ],
+      "cloze": [
+        {
+          "id": "ch02_c01",
+          "promptEn": "Order politely at the café:",
+          "sentenceParts": [
+            "Ich möchte ",
+            " Kaffee und ",
+            " Glas Wasser, bitte."
+          ],
+          "answers": [
+            "einen",
+            "ein"
+          ],
+          "wordBank": [
+            "einen",
+            "ein",
+            "eine",
+            "der"
+          ],
+          "fullSentenceDe": "Ich möchte einen Kaffee und ein Glas Wasser, bitte.",
+          "explanationEn": "\"Kaffee\" is masculine accusative → einen. \"Glas\" is neuter accusative → ein.",
+          "explanationDe": "\"Kaffee\" (Maskulinum, Akkusativ) → einen. \"Glas\" (Neutrum, Akkusativ) → ein."
+        },
+        {
+          "id": "ch02_c02",
+          "promptEn": "Ask for the check:",
+          "sentenceParts": [
+            "Entschuldigung, die ",
+            ", bitte!"
+          ],
+          "answers": [
+            "Rechnung"
+          ],
+          "wordBank": [
+            "Rechnung",
+            "Milch",
+            "Tisch",
+            "Kaffee"
+          ],
+          "fullSentenceDe": "Entschuldigung, die Rechnung, bitte!",
+          "explanationEn": "\"-ung\" nouns are always feminine: die Rechnung.",
+          "explanationDe": "Nomen auf \"-ung\" sind immer feminin: die Rechnung."
+        },
+        {
+          "id": "ch02_c03",
+          "promptEn": "Ask how much something costs:",
+          "sentenceParts": [
+            "Was ",
+            " zwei Brötchen?"
+          ],
+          "answers": [
+            "kosten"
+          ],
+          "wordBank": [
+            "kosten",
+            "kostet",
+            "koste",
+            "kostest"
+          ],
+          "fullSentenceDe": "Was kosten zwei Brötchen?",
+          "explanationEn": "\"zwei Brötchen\" is plural, so use \"kosten\" (singular: \"Was kostet...\").",
+          "explanationDe": "\"zwei Brötchen\" ist Plural, deshalb heißt es \"kosten\"."
+        },
+        {
+          "id": "ch02_c04",
+          "promptEn": "Complete the payment question:",
+          "sentenceParts": [
+            "Kann ich hier mit Karte ",
+            "?"
+          ],
+          "answers": [
+            "bezahlen"
+          ],
+          "wordBank": [
+            "bezahlen",
+            "bestellen",
+            "wohnen",
+            "lernen"
+          ],
+          "fullSentenceDe": "Kann ich hier mit Karte bezahlen?",
+          "explanationEn": "After the modal verb \"kann\", the main verb \"bezahlen\" goes in infinitive form at the end.",
+          "explanationDe": "Nach dem Modalverb \"kann\" steht \"bezahlen\" im Infinitiv am Satzende."
+        },
+        {
+          "id": "ch02_c05",
+          "promptEn": "Say you are NOT buying an apple:",
+          "sentenceParts": [
+            "Nein, ich kaufe ",
+            " Apfel."
+          ],
+          "answers": [
+            "keinen"
+          ],
+          "wordBank": [
+            "keinen",
+            "kein",
+            "keine",
+            "nicht"
+          ],
+          "fullSentenceDe": "Nein, ich kaufe keinen Apfel.",
+          "explanationEn": "To negate a masculine accusative noun (\"einen Apfel\"), use \"keinen\".",
+          "explanationDe": "Für maskuline Nomen im Akkusativ verwendet man \"keinen\" (nicht \"kein\")."
+        }
+      ],
+      "grammar": [
+        {
+          "id": "ch02_g01",
+          "type": "mcq",
+          "grammarTopic": "Akkusativ: ein / eine / einen",
+          "questionDe": "Ich suche ___ Tisch für zwei Personen.",
+          "questionEn": "Choose the correct indefinite article (der Tisch):",
+          "options": [
+            "ein",
+            "eine",
+            "einen",
+            "einem"
+          ],
+          "correctIndex": 2,
+          "explanationEn": "Masculine nouns change from \"der / ein\" to \"den / einen\" in the accusative case.",
+          "explanationDe": "Maskuline Nomen stehen nach \"suchen\" im Akkusativ: einen Tisch."
+        },
+        {
+          "id": "ch02_g02",
+          "type": "mcq",
+          "grammarTopic": "Negation: kein vs. nicht",
+          "questionDe": "Ich trinke ___ Milch.",
+          "questionEn": "Choose the correct negation (die Milch):",
+          "options": [
+            "kein",
+            "keine",
+            "keinen",
+            "nicht"
+          ],
+          "correctIndex": 1,
+          "explanationEn": "Nouns without an article are negated with \"kein-\". Feminine \"die Milch\" → \"keine Milch\".",
+          "explanationDe": "Nomen ohne Artikel verneint man mit \"kein-\". Feminin \"die Milch\" → \"keine Milch\"."
+        },
+        {
+          "id": "ch02_g03",
+          "type": "conjugation",
+          "grammarTopic": "Verbkonjugation: möchten",
+          "infinitive": "möchten",
+          "subject": "ich",
+          "questionDe": "Ich ___ ein Stück Kuchen.",
+          "questionEn": "Conjugate \"möchten\" (would like) for \"ich\":",
+          "answer": "möchte",
+          "options": [
+            "möchte",
+            "möchtest",
+            "möchten",
+            "möchtet"
+          ],
+          "correctIndex": 0,
+          "explanationEn": "With \"ich\" and \"er/sie/es\", \"möchten\" takes the ending \"-e\": ich möchte.",
+          "explanationDe": "Bei \"ich\" und \"er/sie/es\" lautet die Form \"möchte\"."
+        },
+        {
+          "id": "ch02_g04",
+          "type": "conjugation",
+          "grammarTopic": "Verbkonjugation: haben",
+          "infinitive": "haben",
+          "subject": "du",
+          "questionDe": "___ du noch Zucker?",
+          "questionEn": "Conjugate \"haben\" (to have) for \"du\":",
+          "answer": "Hast",
+          "options": [
+            "Habe",
+            "Hast",
+            "Hat",
+            "Habt"
+          ],
+          "correctIndex": 1,
+          "explanationEn": "\"haben\" drops the \"b\" for du/er: du hast, er hat. Capitalized at the start of a question: Hast.",
+          "explanationDe": "\"haben\" verliert das \"b\": du hast, er hat. Am Satzanfang groß: Hast."
+        },
+        {
+          "id": "ch02_g05",
+          "type": "reorder",
+          "grammarTopic": "Satzklammer (Modalverb)",
+          "questionEn": "Build the sentence: \"I would like to order a tea.\"",
+          "tokens": [
+            "Tee",
+            "bestellen.",
+            "einen",
+            "möchte",
+            "Ich"
+          ],
+          "correctOrder": [
+            "Ich",
+            "möchte",
+            "einen",
+            "Tee",
+            "bestellen."
+          ],
+          "fullSentenceDe": "Ich möchte einen Tee bestellen.",
+          "explanationEn": "Modal verbs like \"möchte\" stay at position 2; the infinitive \"bestellen\" moves to the very end (Satzklammer).",
+          "explanationDe": "Satzklammer: Das Modalverb \"möchte\" steht auf Position 2, der Infinitiv \"bestellen\" am Ende."
+        },
+        {
+          "id": "ch02_g06",
+          "type": "reorder",
+          "grammarTopic": "Wortstellung im Café",
+          "questionEn": "Build the question: \"Can I pay by card?\"",
+          "tokens": [
+            "bezahlen?",
+            "Karte",
+            "ich",
+            "mit",
+            "Kann"
+          ],
+          "correctOrder": [
+            "Kann",
+            "ich",
+            "mit",
+            "Karte",
+            "bezahlen?"
+          ],
+          "fullSentenceDe": "Kann ich mit Karte bezahlen?",
+          "explanationEn": "Yes/no question with modal verb: \"Kann\" at position 1, infinitive \"bezahlen?\" at the end.",
+          "explanationDe": "Ja/Nein-Frage mit Modalverb: \"Kann\" auf Position 1, \"bezahlen?\" am Satzende."
+        }
+      ]
+    },
+    {
+      "id": "ch03",
+      "number": 3,
+      "titleDe": "Mein Alltag & Termine",
+      "titleEn": "My Daily Routine & Schedule",
+      "level": "A1",
+      "sourceNote": "Starter · Kapitel 3 (Zeit, Beruf & Trennbare Verben)",
+      "vocab": [
+        {
+          "id": "ch03_v01",
+          "article": "der",
+          "word": "Morgen",
+          "plural": "die Morgen",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "morning",
+          "exampleDe": "Am Morgen trinke ich Kaffee.",
+          "exampleEn": "In the morning I drink coffee.",
+          "note": "Times of day use \"am\": am Morgen, am Abend (exception: in der Nacht)."
+        },
+        {
+          "id": "ch03_v02",
+          "article": "die",
+          "word": "Zeit",
+          "plural": "die Zeiten",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "time",
+          "exampleDe": "Hast du heute Nachmittag Zeit?",
+          "exampleEn": "Do you have time this afternoon?",
+          "note": "\"keine Zeit haben\" = to have no time."
+        },
+        {
+          "id": "ch03_v03",
+          "article": "der",
+          "word": "Termin",
+          "plural": "die Termine",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "appointment",
+          "exampleDe": "Ich habe um zehn Uhr einen Termin.",
+          "exampleEn": "I have an appointment at ten o’clock.",
+          "note": "Clock times always take \"um\": um 10 Uhr."
+        },
+        {
+          "id": "ch03_v04",
+          "article": "die",
+          "word": "Arbeit",
+          "plural": "die Arbeiten",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "work / job",
+          "exampleDe": "Meine Arbeit beginnt um neun Uhr.",
+          "exampleEn": "My work starts at nine o’clock.",
+          "note": "\"zur Arbeit gehen\" = go to work."
+        },
+        {
+          "id": "ch03_v05",
+          "article": "das",
+          "word": "Frühstück",
+          "plural": "die Frühstücke",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "breakfast",
+          "exampleDe": "Das Frühstück ist um sieben Uhr.",
+          "exampleEn": "Breakfast is at seven o’clock.",
+          "note": "Verb form: frühstücken (inseparable)."
+        },
+        {
+          "id": "ch03_v06",
+          "article": "die",
+          "word": "Uhr",
+          "plural": "die Uhren",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "clock / o’clock",
+          "exampleDe": "Wie spät ist es? Es ist acht Uhr.",
+          "exampleEn": "What time is it? It is eight o’clock.",
+          "note": "Used for exact hours (\"acht Uhr\") and watches."
+        },
+        {
+          "id": "ch03_v07",
+          "article": "der",
+          "word": "Zug",
+          "plural": "die Züge",
+          "partOfSpeech": "Nomen",
+          "meaningEn": "train",
+          "exampleDe": "Der Zug fährt um halb acht ab.",
+          "exampleEn": "The train departs at 7:30.",
+          "note": "Watch German half-hours: \"halb acht\" = 7:30 (halfway to 8)."
+        },
+        {
+          "id": "ch03_v08",
+          "article": "",
+          "word": "aufstehen",
+          "plural": "ich stehe ... auf",
+          "partOfSpeech": "Trennbares Verb",
+          "meaningEn": "to get up",
+          "exampleDe": "Ich stehe jeden Tag um sieben Uhr auf.",
+          "exampleEn": "I get up at seven o’clock every day.",
+          "note": "Separable prefix \"auf-\" goes to the end of the clause."
+        },
+        {
+          "id": "ch03_v09",
+          "article": "",
+          "word": "anfangen",
+          "plural": "du fängst ... an, er fängt ... an",
+          "partOfSpeech": "Trennbares Verb",
+          "meaningEn": "to begin / start",
+          "exampleDe": "Der Kurs fängt am Montag an.",
+          "exampleEn": "The course starts on Monday.",
+          "note": "Separable + vowel change a → ä (er fängt ... an)."
+        },
+        {
+          "id": "ch03_v10",
+          "article": "",
+          "word": "arbeiten",
+          "plural": "ich arbeite, du arbeitest, er arbeitet",
+          "partOfSpeech": "Verb",
+          "meaningEn": "to work",
+          "exampleDe": "Sie arbeitet in einem Büro.",
+          "exampleEn": "She works in an office.",
+          "note": "Stem ends in -t, so add extra -e-: du arbeitest, er arbeitet."
+        },
+        {
+          "id": "ch03_v11",
+          "article": "",
+          "word": "müssen",
+          "plural": "ich muss, du musst, er muss",
+          "partOfSpeech": "Modalverb",
+          "meaningEn": "must / to have to",
+          "exampleDe": "Ich muss morgen früh arbeiten.",
+          "exampleEn": "I have to work early tomorrow.",
+          "note": "Singular forms drop the umlaut: ich/er muss."
+        },
+        {
+          "id": "ch03_v12",
+          "article": "",
+          "word": "pünktlich",
+          "plural": "Adjektiv / Adverb",
+          "partOfSpeech": "Adjektiv",
+          "meaningEn": "punctual / on time",
+          "exampleDe": "Bitte komm pünktlich zum Termin!",
+          "exampleEn": "Please come on time to the appointment!",
+          "note": "Very common in German daily schedule contexts."
+        }
+      ],
+      "cloze": [
+        {
+          "id": "ch03_c01",
+          "promptEn": "Complete the separable verb for daily routine:",
+          "sentenceParts": [
+            "Ich ",
+            " jeden Morgen um sechs Uhr ",
+            "."
+          ],
+          "answers": [
+            "stehe",
+            "auf"
+          ],
+          "wordBank": [
+            "stehe",
+            "auf",
+            "an",
+            "stehst"
+          ],
+          "fullSentenceDe": "Ich stehe jeden Morgen um sechs Uhr auf.",
+          "explanationEn": "In main clauses, separable verb \"aufstehen\" splits into \"stehe\" (pos. 2) and \"auf\" (end).",
+          "explanationDe": "Das trennbare Verb \"aufstehen\" wird im Hauptsatz getrennt: \"stehe\" (Pos. 2) ... \"auf\" (Ende)."
+        },
+        {
+          "id": "ch03_c02",
+          "promptEn": "Choose the right time preposition for clock time:",
+          "sentenceParts": [
+            "Der Deutschkurs beginnt ",
+            " neun Uhr."
+          ],
+          "answers": [
+            "um"
+          ],
+          "wordBank": [
+            "um",
+            "am",
+            "im",
+            "aus"
+          ],
+          "fullSentenceDe": "Der Deutschkurs beginnt um neun Uhr.",
+          "explanationEn": "Use \"um\" for clock times, \"am\" for days/parts of day, and \"im\" for months/seasons.",
+          "explanationDe": "Für Uhrzeiten benutzt man \"um\", für Tage \"am\", für Monate \"im\"."
+        },
+        {
+          "id": "ch03_c03",
+          "promptEn": "Choose the preposition for days of the week:",
+          "sentenceParts": [
+            "",
+            " Montag habe ich einen Termin."
+          ],
+          "answers": [
+            "Am"
+          ],
+          "wordBank": [
+            "Am",
+            "Um",
+            "Im",
+            "Zu"
+          ],
+          "fullSentenceDe": "Am Montag habe ich einen Termin.",
+          "explanationEn": "Days of the week always use \"am\" (capitalized \"Am\" at the start of a sentence).",
+          "explanationDe": "Wochentage stehen mit \"am\". Am Satzanfang wird \"Am\" großgeschrieben."
+        },
+        {
+          "id": "ch03_c04",
+          "promptEn": "Complete the modal verb \"müssen\":",
+          "sentenceParts": [
+            "Morgen ",
+            " ich sehr früh zur Arbeit gehen."
+          ],
+          "answers": [
+            "muss"
+          ],
+          "wordBank": [
+            "muss",
+            "musst",
+            "müssen",
+            "müsst"
+          ],
+          "fullSentenceDe": "Morgen muss ich sehr früh zur Arbeit gehen.",
+          "explanationEn": "\"müssen\" drops the umlaut in singular: ich muss, du musst, er/sie muss.",
+          "explanationDe": "Im Singular verliert \"müssen\" den Umlaut: ich muss, du musst, er/sie muss."
+        },
+        {
+          "id": "ch03_c05",
+          "promptEn": "Complete the time expression for 7:30:",
+          "sentenceParts": [
+            "Der Zug fährt um ",
+            " acht ab."
+          ],
+          "answers": [
+            "halb"
+          ],
+          "wordBank": [
+            "halb",
+            "viertel",
+            "vor",
+            "nach"
+          ],
+          "fullSentenceDe": "Der Zug fährt um halb acht ab.",
+          "explanationEn": "\"halb acht\" means 7:30 (half an hour before 8).",
+          "explanationDe": "\"halb acht\" bedeutet 7:30 Uhr (eine halbe Stunde vor acht)."
+        }
+      ],
+      "grammar": [
+        {
+          "id": "ch03_g01",
+          "type": "mcq",
+          "grammarTopic": "Zeitpräpositionen (am / um / im)",
+          "questionDe": "Wir treffen uns ___ Samstag ___ 14 Uhr.",
+          "questionEn": "Choose the correct pair of time prepositions:",
+          "options": [
+            "um / am",
+            "am / um",
+            "im / um",
+            "am / im"
+          ],
+          "correctIndex": 1,
+          "explanationEn": "Days take \"am\" (am Samstag), clock times take \"um\" (um 14 Uhr).",
+          "explanationDe": "Wochentage → \"am\" (am Samstag); Uhrzeiten → \"um\" (um 14 Uhr)."
+        },
+        {
+          "id": "ch03_g02",
+          "type": "mcq",
+          "grammarTopic": "Trennbare Verben",
+          "questionDe": "Der Unterricht ___ um 8:30 Uhr ___.",
+          "questionEn": "Choose the correct split form of \"anfangen\":",
+          "options": [
+            "anfängt ... /",
+            "fängt ... an",
+            "fangt ... an",
+            "an ... fängt"
+          ],
+          "correctIndex": 1,
+          "explanationEn": "\"anfangen\" is separable AND changes vowel a → ä: der Unterricht fängt ... an.",
+          "explanationDe": "\"anfangen\" ist trennbar und hat Vokalwechsel a → ä: fängt ... an."
+        },
+        {
+          "id": "ch03_g03",
+          "type": "conjugation",
+          "grammarTopic": "Verbkonjugation: arbeiten",
+          "infinitive": "arbeiten",
+          "subject": "du",
+          "questionDe": "Wo ___ du jetzt?",
+          "questionEn": "Conjugate \"arbeiten\" for \"du\":",
+          "answer": "arbeitest",
+          "options": [
+            "arbeitst",
+            "arbeitest",
+            "arbeitet",
+            "arbeite"
+          ],
+          "correctIndex": 1,
+          "explanationEn": "Verb stems ending in -t or -d insert \"-e-\" before \"-st\" and \"-t\": du arbeitest.",
+          "explanationDe": "Bei Stämmen auf -t oder -d schiebt man ein \"-e-\" ein: du arbeitest."
+        },
+        {
+          "id": "ch03_g04",
+          "type": "conjugation",
+          "grammarTopic": "Modalverb: müssen",
+          "infinitive": "müssen",
+          "subject": "er",
+          "questionDe": "Er ___ heute pünktlich sein.",
+          "questionEn": "Conjugate \"müssen\" for \"er\":",
+          "answer": "muss",
+          "options": [
+            "muss",
+            "musst",
+            "müsst",
+            "müssen"
+          ],
+          "correctIndex": 0,
+          "explanationEn": "For modal verbs, \"ich\" and \"er/sie/es\" are always identical: er muss.",
+          "explanationDe": "Bei Modalverben sind \"ich\" und \"er/sie/es\" gleich: er muss."
+        },
+        {
+          "id": "ch03_g05",
+          "type": "reorder",
+          "grammarTopic": "Satzklammer (Trennbares Verb)",
+          "questionEn": "Build the sentence: \"I get up at seven o’clock.\"",
+          "tokens": [
+            "auf.",
+            "Uhr",
+            "stehe",
+            "sieben",
+            "um",
+            "Ich"
+          ],
+          "correctOrder": [
+            "Ich",
+            "stehe",
+            "um",
+            "sieben",
+            "Uhr",
+            "auf."
+          ],
+          "fullSentenceDe": "Ich stehe um sieben Uhr auf.",
+          "explanationEn": "The stem \"stehe\" sits at position 2 while the separable prefix \"auf.\" closes the sentence.",
+          "explanationDe": "Der Verbstamm \"stehe\" steht auf Position 2, das Präfix \"auf.\" am Satzende."
+        },
+        {
+          "id": "ch03_g06",
+          "type": "reorder",
+          "grammarTopic": "Satzklammer (Modalverb)",
+          "questionEn": "Build the sentence: \"Tomorrow I have to work.\"",
+          "tokens": [
+            "arbeiten.",
+            "muss",
+            "ich",
+            "Morgen"
+          ],
+          "correctOrder": [
+            "Morgen",
+            "muss",
+            "ich",
+            "arbeiten."
+          ],
+          "fullSentenceDe": "Morgen muss ich arbeiten.",
+          "explanationEn": "Keep the modal verb \"muss\" at position 2 and send the infinitive \"arbeiten.\" to the end.",
+          "explanationDe": "Das Modalverb \"muss\" bleibt auf Position 2, der Infinitiv \"arbeiten.\" steht am Ende."
+        }
+      ]
+    }
+  ]
+}

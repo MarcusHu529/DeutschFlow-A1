@@ -1,0 +1,424 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+
+function loadDeutschFlow() {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const match = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(match, 'index.html must contain an inline <script> block');
+
+  const memoryStore = new Map();
+  const mockLocalStorage = {
+    getItem: (k) => (memoryStore.has(k) ? memoryStore.get(k) : null),
+    setItem: (k, v) => { memoryStore.set(k, String(v)); },
+    removeItem: (k) => { memoryStore.delete(k); }
+  };
+
+  const sandbox = {
+    window: {
+      localStorage: mockLocalStorage
+    },
+    console,
+    Date,
+    Math,
+    JSON,
+    Set,
+    Map,
+    Array,
+    Object,
+    Number,
+    String,
+    Boolean,
+    Error,
+    RegExp,
+    Promise,
+    Blob,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(match[1], sandbox, { filename: 'index.html' });
+  assert.ok(sandbox.window.DeutschFlow, 'window.DeutschFlow API must be exposed');
+  return sandbox.window.DeutschFlow;
+}
+
+const DF = loadDeutschFlow();
+
+test('BUILTIN_CHAPTERS pass strict Schema 1.0 validation with expected counts', () => {
+  const res = DF.Validator.validateChaptersPayload({
+    schemaVersion: '1.0',
+    chapters: DF.BUILTIN_CHAPTERS
+  });
+  assert.equal(res.ok, true, 'Expected 0 errors, got: ' + res.errors.join('; '));
+  assert.equal(res.chapters.length, 3);
+
+  const vocabCount = res.chapters.reduce((s, c) => s + c.vocab.length, 0);
+  const clozeCount = res.chapters.reduce((s, c) => s + c.cloze.length, 0);
+  const grammarCount = res.chapters.reduce((s, c) => s + c.grammar.length, 0);
+  assert.equal(vocabCount, 36);
+  assert.equal(clozeCount, 15);
+  assert.equal(grammarCount, 18);
+
+  // Check exact spec example presence
+  assert.equal(res.chapters[0].vocab[0].id, 'ch01_v01');
+  assert.equal(res.chapters[0].vocab[0].article, 'der');
+  assert.equal(res.chapters[0].vocab[0].word, 'Name');
+  assert.equal(res.chapters[0].cloze[0].id, 'ch01_c01');
+  assert.equal(res.chapters[0].grammar[0].id, 'ch01_g01');
+});
+
+test('sample-chapters/kapitel_01_03_starter.json passes Schema 1.0 validation', () => {
+  const sampleRaw = fs.readFileSync(
+    path.join(ROOT, 'sample-chapters', 'kapitel_01_03_starter.json'),
+    'utf8'
+  );
+  const res = DF.Validator.validateChaptersPayload(sampleRaw);
+  assert.equal(res.ok, true, res.errors.join('; '));
+  assert.equal(res.chapters.length, 3);
+});
+
+test('SRS 3-mastery progression requires 3 independent passes and handles consolidation', () => {
+  const t0 = 1_700_000_000_000;
+  const { HOUR_MS, DAY_MS } = DF.SRS;
+
+  // 0 -> 1 (+12h, still learning)
+  let r = DF.SRS.rateWord(DF.SRS.getDefaultRecord(), 'mastered', t0);
+  assert.equal(r.nextRecord.masteryCount, 1);
+  assert.equal(r.nextRecord.status, 'learning');
+  assert.equal(r.nextRecord.nextReviewAt, t0 + 12 * HOUR_MS);
+  assert.equal(r.reinsertOffset, null);
+
+  // 1 -> 2 (+2d, still learning)
+  const t1 = r.nextRecord.nextReviewAt;
+  r = DF.SRS.rateWord(r.nextRecord, 'mastered', t1);
+  assert.equal(r.nextRecord.masteryCount, 2);
+  assert.equal(r.nextRecord.status, 'learning');
+  assert.equal(r.nextRecord.nextReviewAt, t1 + 2 * DAY_MS);
+
+  // 2 -> 3 (+7d, mastered!)
+  const t2 = r.nextRecord.nextReviewAt;
+  r = DF.SRS.rateWord(r.nextRecord, 'mastered', t2);
+  assert.equal(r.nextRecord.masteryCount, 3);
+  assert.equal(r.nextRecord.status, 'mastered');
+  assert.equal(r.nextRecord.nextReviewAt, t2 + 7 * DAY_MS);
+
+  // Consolidation 1 (+14d)
+  const t3 = r.nextRecord.nextReviewAt;
+  r = DF.SRS.rateWord(r.nextRecord, 'mastered', t3);
+  assert.equal(r.nextRecord.masteryCount, 3);
+  assert.equal(r.nextRecord.status, 'mastered');
+  assert.equal(r.nextRecord.nextReviewAt, t3 + 14 * DAY_MS);
+
+  // Consolidation 2 (+30d)
+  const t4 = r.nextRecord.nextReviewAt;
+  r = DF.SRS.rateWord(r.nextRecord, 'mastered', t4);
+  assert.equal(r.nextRecord.masteryCount, 3);
+  assert.equal(r.nextRecord.nextReviewAt, t4 + 30 * DAY_MS);
+});
+
+test('SRS Fuzzy demotes 2->1, keeps 0->0 and 1->1, schedules +4h and reinserts +4', () => {
+  const now = 1_700_000_000_000;
+  const f0 = DF.SRS.rateWord({ masteryCount: 0, reviewCount: 0, lapseCount: 0, status: 'new' }, 'fuzzy', now);
+  assert.equal(f0.nextRecord.masteryCount, 0);
+  assert.equal(f0.nextRecord.nextReviewAt, now + 4 * DF.SRS.HOUR_MS);
+  assert.equal(f0.reinsertOffset, 4);
+
+  const f1 = DF.SRS.rateWord({ masteryCount: 1, reviewCount: 1, lapseCount: 0, status: 'learning' }, 'fuzzy', now);
+  assert.equal(f1.nextRecord.masteryCount, 1);
+  assert.equal(f1.reinsertOffset, 4);
+
+  const f2 = DF.SRS.rateWord({ masteryCount: 2, reviewCount: 2, lapseCount: 0, status: 'learning' }, 'fuzzy', now);
+  assert.equal(f2.nextRecord.masteryCount, 1);
+  assert.equal(f2.nextRecord.status, 'learning');
+  assert.equal(f2.nextRecord.nextReviewAt, now + 4 * DF.SRS.HOUR_MS);
+  assert.equal(f2.reinsertOffset, 4);
+});
+
+test('SRS Forgot resets to 0, increments lapseCount, reinserts +2, and blocks same-session gaming', () => {
+  const now = 1_700_000_000_000;
+  const masteredRec = {
+    masteryCount: 3,
+    reviewCount: 4,
+    lapseCount: 0,
+    status: 'mastered',
+    lastReviewedAt: now - 1000,
+    nextReviewAt: now - 10,
+    consolidationLevel: 1
+  };
+  const forgotRes = DF.SRS.rateWord(masteredRec, 'forgot', now);
+  assert.equal(forgotRes.nextRecord.masteryCount, 0);
+  assert.equal(forgotRes.nextRecord.lapseCount, 1);
+  assert.equal(forgotRes.nextRecord.reviewCount, 5);
+  assert.equal(forgotRes.nextRecord.status, 'learning');
+  assert.equal(forgotRes.reinsertOffset, 2);
+  assert.equal(forgotRes.reinsertReason, 'forgot');
+
+  // Passing the same-session short-term re-check MUST NOT advance masteryCount
+  const recheckRes = DF.SRS.rateWord(forgotRes.nextRecord, 'mastered', now + 60_000, {
+    reinsertReason: forgotRes.reinsertReason
+  });
+  assert.equal(recheckRes.nextRecord.masteryCount, 0);
+  assert.equal(recheckRes.nextRecord.status, 'learning');
+  assert.equal(recheckRes.nextRecord.nextReviewAt, now + 60_000 + 12 * DF.SRS.HOUR_MS);
+  assert.equal(recheckRes.reinsertOffset, null);
+
+  // Same protection applies after Fuzzy re-check
+  const fuzzyCheck = DF.SRS.rateWord(
+    { masteryCount: 1, reviewCount: 2, lapseCount: 0, status: 'learning' },
+    'mastered',
+    now + 60_000,
+    { reinsertReason: 'fuzzy' }
+  );
+  assert.equal(fuzzyCheck.nextRecord.masteryCount, 1);
+  assert.equal(fuzzyCheck.nextRecord.nextReviewAt, now + 60_000 + 4 * DF.SRS.HOUR_MS);
+});
+
+test('SessionEngine prioritizes Due -> Learning/New -> Cloze (wrong first) -> Grammar (wrong first)', () => {
+  const now = 1_700_000_000_000;
+  const ch = DF.BUILTIN_CHAPTERS[0];
+  const state = {
+    srs: {
+      // ch01_v03 is due now and unmastered -> MUST be first
+      ch01_v03: { masteryCount: 1, reviewCount: 1, lapseCount: 0, status: 'learning', nextReviewAt: now - 5000 },
+      // ch01_v01 is already mastered and NOT due -> should not lead queue
+      ch01_v01: { masteryCount: 3, reviewCount: 3, lapseCount: 0, status: 'mastered', nextReviewAt: now + 5 * DF.SRS.DAY_MS }
+    },
+    exerciseProgress: {
+      cloze: {
+        ch01_c04: { solved: false, attempts: 1, lastCorrect: false }
+      },
+      grammar: {
+        ch01_g05: { solved: false, attempts: 1, lastCorrect: false }
+      }
+    }
+  };
+  const queue = DF.SessionEngine.buildSessionQueue({
+    chapters: DF.BUILTIN_CHAPTERS,
+    chapterId: ch.id,
+    mode: 'mixed',
+    state,
+    now
+  });
+  assert.equal(queue[0].kind, 'vocab');
+  assert.equal(queue[0].itemId, 'ch01_v03');
+
+  const firstCloze = queue.find((q) => q.kind === 'cloze');
+  assert.equal(firstCloze.itemId, 'ch01_c04');
+
+  const firstGrammar = queue.find((q) => q.kind === 'grammar');
+  assert.equal(firstGrammar.itemId, 'ch01_g05');
+});
+
+test('SessionEngine insertRequeueItem handles offsets 2 & 4, end clamping, and deduplication', () => {
+  const q = [
+    { kind: 'vocab', itemId: 'v1' },
+    { kind: 'vocab', itemId: 'v2' },
+    { kind: 'vocab', itemId: 'v3' },
+    { kind: 'vocab', itemId: 'v4' },
+    { kind: 'vocab', itemId: 'v5' },
+    { kind: 'vocab', itemId: 'v1' } // pending duplicate to deduplicate
+  ];
+
+  // offset 2 from index 0 -> after v2 & v3 (at index 3)
+  const q2 = DF.SessionEngine.insertRequeueItem(q, 0, { kind: 'vocab', itemId: 'v1', reinsertReason: 'forgot' }, 2);
+  assert.deepEqual(q2.map((x) => x.itemId), ['v1', 'v2', 'v3', 'v1', 'v4', 'v5']);
+  assert.equal(q2[3].reinsertReason, 'forgot');
+
+  // offset 4 from index 0 -> after 4 items (at index 5)
+  const q4 = DF.SessionEngine.insertRequeueItem(q, 0, { kind: 'vocab', itemId: 'v1', reinsertReason: 'fuzzy' }, 4);
+  assert.deepEqual(q4.map((x) => x.itemId), ['v1', 'v2', 'v3', 'v4', 'v5', 'v1']);
+
+  // Clamping when remaining queue is shorter than offset
+  const shortQ = [{ kind: 'vocab', itemId: 'a' }, { kind: 'vocab', itemId: 'b' }];
+  const shortRes = DF.SessionEngine.insertRequeueItem(shortQ, 0, { kind: 'vocab', itemId: 'a', reinsertReason: 'forgot' }, 2);
+  assert.deepEqual(shortRes.map((x) => x.itemId), ['a', 'b', 'a']);
+});
+
+test('SessionEngine sanitizeActiveSession drops removed items cleanly', () => {
+  const sess = {
+    chapterId: 'ch99',
+    mode: 'mixed',
+    queue: [
+      { kind: 'vocab', itemId: 'deleted_1' },
+      { kind: 'vocab', itemId: 'ch01_v01' },
+      { kind: 'cloze', itemId: 'ch01_c01' }
+    ],
+    currentIndex: 1,
+    remainingSeconds: 300
+  };
+  const clean = DF.SessionEngine.sanitizeActiveSession(sess, DF.BUILTIN_CHAPTERS);
+  assert.equal(clean.queue.length, 2);
+  assert.equal(clean.currentIndex, 0);
+  assert.equal(clean.queue[0].itemId, 'ch01_v01');
+
+  const empty = DF.SessionEngine.sanitizeActiveSession(
+    { queue: [{ kind: 'vocab', itemId: 'gone' }], currentIndex: 0 },
+    DF.BUILTIN_CHAPTERS
+  );
+  assert.equal(empty, null);
+});
+
+test('Cloze grading supports exact, whitespace trimming, capitalization tip, and wrong', () => {
+  const cloze1 = DF.BUILTIN_CHAPTERS[0].cloze[0]; // komme, wohne
+  assert.equal(DF.SessionEngine.gradeCloze(cloze1, ['komme', 'wohne']).status, 'exact');
+  assert.equal(DF.SessionEngine.gradeCloze(cloze1, ['  komme  ', ' wohne ']).status, 'exact');
+  assert.equal(DF.SessionEngine.gradeCloze(cloze1, ['kommst', 'wohne']).status, 'wrong');
+
+  const clozeNoun = DF.BUILTIN_CHAPTERS[0].cloze[1]; // Name
+  const capRes = DF.SessionEngine.gradeCloze(clozeNoun, ['name']);
+  assert.equal(capRes.status, 'capitalization');
+  assert.equal(capRes.passed, true);
+  assert.deepEqual(Array.from(capRes.perBlank), ['capitalization']);
+});
+
+test('Grammar grading supports mcq, conjugation, and reorder', () => {
+  const mcq = DF.BUILTIN_CHAPTERS[0].grammar[0];
+  assert.equal(DF.SessionEngine.gradeGrammar(mcq, 1).passed, true);
+  assert.equal(DF.SessionEngine.gradeGrammar(mcq, 0).passed, false);
+
+  const conj = DF.BUILTIN_CHAPTERS[0].grammar[2]; // wir sind
+  assert.equal(DF.SessionEngine.gradeGrammar(conj, 'sind').status, 'exact');
+  assert.equal(DF.SessionEngine.gradeGrammar(conj, 'Sind').status, 'capitalization');
+  assert.equal(DF.SessionEngine.gradeGrammar(conj, 'bist').status, 'wrong');
+  assert.equal(DF.SessionEngine.gradeGrammar(conj, 3).passed, true);
+
+  const reorder = DF.BUILTIN_CHAPTERS[0].grammar[4]; // Heute lerne ich Deutsch.
+  assert.equal(DF.SessionEngine.gradeGrammar(reorder, ['Heute', 'lerne', 'ich', 'Deutsch.']).status, 'exact');
+  assert.equal(DF.SessionEngine.gradeGrammar(reorder, ['ich', 'Heute', 'lerne', 'Deutsch.']).status, 'wrong');
+});
+
+test('Validator rejects malformed JSON, mismatched sentenceParts/answers, bad bounds, and duplicate IDs', () => {
+  assert.equal(DF.Validator.validateChaptersPayload('{bad json').ok, false);
+  assert.equal(DF.Validator.validateChaptersPayload({ chapters: [] }).ok, false);
+
+  const mismatchedCloze = {
+    schemaVersion: '1.0',
+    chapters: [{
+      id: 'ch09',
+      number: 9,
+      titleDe: 'Test',
+      titleEn: 'Test',
+      vocab: [],
+      cloze: [{
+        id: 'ch09_c01',
+        sentenceParts: ['A ', ' B'],
+        answers: ['x', 'y'],
+        wordBank: ['x', 'y']
+      }],
+      grammar: []
+    }]
+  };
+  const rMismatch = DF.Validator.validateChaptersPayload(mismatchedCloze);
+  assert.equal(rMismatch.ok, false);
+  assert.ok(rMismatch.errors.some((e) => e.includes('sentenceParts length')));
+
+  const badMcq = {
+    chapters: [{
+      id: 'ch09',
+      number: 9,
+      titleDe: 'Test',
+      titleEn: 'Test',
+      grammar: [{
+        id: 'ch09_g01',
+        type: 'mcq',
+        options: ['a', 'b'],
+        correctIndex: 5
+      }]
+    }]
+  };
+  assert.equal(DF.Validator.validateChaptersPayload(badMcq).ok, false);
+
+  const dupIds = {
+    chapters: [{
+      id: 'ch09',
+      number: 9,
+      titleDe: 'Dup',
+      titleEn: 'Dup',
+      vocab: [
+        { id: 'dup_1', article: 'der', word: 'Tisch', meaningEn: 'table' },
+        { id: 'dup_1', article: 'die', word: 'Lampe', meaningEn: 'lamp' }
+      ]
+    }]
+  };
+  assert.equal(DF.Validator.validateChaptersPayload(dupIds).ok, false);
+});
+
+test('mergeChapters preserves existing SRS progress when updating a chapter', () => {
+  const customCh1 = {
+    id: 'ch01',
+    number: 1,
+    titleDe: 'Hallo! Aktualisiert',
+    titleEn: 'Hello! Updated',
+    level: 'A1',
+    vocab: [DF.BUILTIN_CHAPTERS[0].vocab[0]],
+    cloze: [],
+    grammar: []
+  };
+  const merged = DF.mergeChapters(DF.BUILTIN_CHAPTERS, [customCh1]);
+  assert.equal(merged.length, 3);
+  assert.equal(merged[0].titleDe, 'Hallo! Aktualisiert');
+
+  const state = {
+    srs: {
+      ch01_v01: { masteryCount: 3, reviewCount: 3, lapseCount: 0, status: 'mastered', nextReviewAt: Date.now() + 99999 }
+    },
+    exerciseProgress: { cloze: {}, grammar: {} }
+  };
+  const st = DF.computeChapterStats(merged[0], state, Date.now());
+  assert.equal(st.vocabMastered, 1);
+  assert.equal(st.vocabTotal, 1);
+  assert.equal(st.vocabPct, 100);
+});
+
+test('Backup export & restore validation follow Schema 3.2', () => {
+  const sampleState = {
+    settings: { defaultSessionMinutes: 15, ttsRate: 0.7, preferredVoiceURI: 'de-anna', clozeInputMode: 'typing' },
+    srs: { ch01_v01: { masteryCount: 2, reviewCount: 4, lapseCount: 1, status: 'learning', nextReviewAt: 12345 } },
+    exerciseProgress: { cloze: { ch01_c01: { solved: true, attempts: 1, lastCorrect: true } }, grammar: {} },
+    activeSession: { chapterId: 'ch01', mode: 'mixed', queue: [{ kind: 'vocab', itemId: 'ch01_v01' }], currentIndex: 0, remainingSeconds: 400 },
+    customChapters: []
+  };
+  const exported = DF.buildBackupObject(sampleState);
+  assert.equal(exported.backupVersion, '1.0');
+  assert.ok(exported.exportedAt);
+
+  const val = DF.Validator.validateBackupPayload(JSON.stringify(exported));
+  assert.equal(val.ok, true);
+  assert.equal(val.summary.srsWords, 1);
+  assert.equal(val.summary.exerciseRecords, 1);
+  assert.equal(val.summary.hasActiveSession, true);
+
+  assert.equal(DF.Validator.validateBackupPayload('{"hello":"world"}').ok, false);
+});
+
+test('escapeHtml neutralizes HTML/JS injection characters', () => {
+  const escaped = DF.escapeHtml('<script>alert("x")</script>\'&');
+  assert.equal(escaped, '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;&#39;&amp;');
+});
+
+test('TTS prefers de-DE quality voices and strips (Pl.) when reading plural nouns', () => {
+  const voices = [
+    { name: 'Zarvox', lang: 'de-DE', localService: true, voiceURI: 'zarvox' },
+    { name: 'Anna', lang: 'de-DE', localService: true, voiceURI: 'anna' },
+    { name: 'Austrian Voice', lang: 'de-AT', localService: true, voiceURI: 'at' },
+    { name: 'English US', lang: 'en-US', localService: true, voiceURI: 'en' }
+  ];
+  const best = DF.TTS.selectBestGermanVoice(voices, '');
+  assert.equal(best.voiceURI, 'anna');
+
+  const forced = DF.TTS.selectBestGermanVoice(voices, 'at');
+  assert.equal(forced.voiceURI, 'at');
+
+  assert.equal(DF.TTS.formatVocabSpeech({ article: 'die (Pl.)', word: 'Leute' }), 'die Leute');
+  assert.equal(DF.TTS.formatVocabSpeech({ article: 'der', word: 'Name' }), 'der Name');
+  assert.equal(DF.TTS.formatVocabSpeech({ article: '', word: 'kommen' }), 'kommen');
+});
