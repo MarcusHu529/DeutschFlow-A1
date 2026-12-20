@@ -521,3 +521,145 @@ test('SoundFX plays distinct ascending sine chime for correct and descending tri
   assert.equal(DF.SoundFX.playQuizFeedback('exact', false), 'muted');
   assert.equal(audioCalls.length, 0);
 });
+
+test('SessionEngine.getArticleDrillNouns strictly filters der/die/das and includes imported chapters', () => {
+  const customCh4 = {
+    id: 'ch04',
+    number: 4,
+    titleDe: 'Wohnung',
+    titleEn: 'Apartment',
+    vocab: [
+      { id: 'ch04_v01', article: 'der', word: 'Tisch', plural: 'die Tische', meaningEn: 'table' },
+      { id: 'ch04_v02', article: 'die (Pl.)', word: 'Möbel', plural: 'nur Plural', meaningEn: 'furniture' },
+      { id: 'ch04_v03', article: '', word: 'wohnen', meaningEn: 'to live' },
+      { id: 'ch04_v04', article: 'das', word: 'Bett', plural: 'die Betten', meaningEn: 'bed' }
+    ],
+    cloze: [],
+    grammar: []
+  };
+  const allCh = DF.mergeChapters(DF.BUILTIN_CHAPTERS, [customCh4]);
+  const ch4Nouns = DF.SessionEngine.getArticleDrillNouns(allCh, ['ch04']);
+  assert.deepEqual(Array.from(ch4Nouns, (n) => n.word), ['Tisch', 'Bett']);
+  assert.ok(ch4Nouns.every((n) => ['der', 'die', 'das'].includes(n.article)));
+
+  const allNouns = DF.SessionEngine.getArticleDrillNouns(allCh);
+  assert.ok(allNouns.length > 20);
+  assert.ok(allNouns.every((n) => ['der', 'die', 'das'].includes(n.article)));
+});
+
+test('SessionEngine.getShadowingSentences collects vocab, cloze, and grammar sentences including imported chapters', () => {
+  const customCh4 = {
+    id: 'ch04',
+    number: 4,
+    titleDe: 'Wohnung',
+    titleEn: 'Apartment',
+    vocab: [{ id: 'ch04_v01', article: 'der', word: 'Tisch', meaningEn: 'table', exampleDe: 'Der Tisch ist groß.', exampleEn: 'The table is big.' }],
+    cloze: [{ id: 'ch04_c01', promptEn: 'Fill:', sentenceParts: ['Das ist ', '.'], answers: ['gut'], wordBank: ['gut'], fullSentenceDe: 'Das ist gut.' }],
+    grammar: [{ id: 'ch04_g01', type: 'mcq', grammarTopic: 'Artikel', questionDe: '___ Lampe ist hell.', questionEn: 'Pick:', options: ['Die', 'Der'], correctIndex: 0 }]
+  };
+  const res = DF.Validator.validateChaptersPayload({ schemaVersion: '1.0', chapters: [customCh4] });
+  assert.equal(res.ok, true);
+  const sentences = DF.SessionEngine.getShadowingSentences(res.chapters, ['ch04']);
+  assert.deepEqual(
+    Array.from(sentences, (s) => s.de),
+    ['Der Tisch ist groß.', 'Das ist gut.', 'Die Lampe ist hell.']
+  );
+  assert.deepEqual(
+    Array.from(sentences, (s) => s.source),
+    ['Example', 'Cloze', 'Grammar']
+  );
+});
+
+test('Validator strips redundant article prefix from singular noun word and derives missing fullSentenceDe', () => {
+  const payload = {
+    schemaVersion: '1.0',
+    chapters: [{
+      id: 'ch05',
+      number: 5,
+      titleDe: 'Test',
+      titleEn: 'Test',
+      vocab: [
+        { id: 'ch05_v01', article: 'der', word: 'der Stuhl', meaningEn: 'chair' },
+        { id: 'ch05_v02', article: 'die', word: 'Die Lampe', meaningEn: 'lamp' }
+      ],
+      cloze: [
+        { id: 'ch05_c01', sentenceParts: ['Ich ', ' Deutsch.'], answers: ['lerne'], wordBank: ['lerne', 'lernst'] }
+      ],
+      grammar: [
+        { id: 'ch05_g01', type: 'conjugation', questionDe: 'Er ___ Kaffee.', infinitive: 'trinken', subject: 'er', answer: 'trinkt' },
+        { id: 'ch05_g02', type: 'reorder', tokens: ['gut.', 'ist', 'Das'], correctOrder: ['Das', 'ist', 'gut.'] }
+      ]
+    }]
+  };
+  const val = DF.Validator.validateChaptersPayload(payload);
+  assert.equal(val.ok, true, val.errors.join('; '));
+  assert.equal(val.chapters[0].vocab[0].word, 'Stuhl');
+  assert.equal(val.chapters[0].vocab[1].word, 'Lampe');
+  assert.equal(val.chapters[0].cloze[0].fullSentenceDe, 'Ich lerne Deutsch.');
+  assert.equal(val.chapters[0].grammar[0].fullSentenceDe, 'Er trinkt Kaffee.');
+  assert.equal(val.chapters[0].grammar[1].fullSentenceDe, 'Das ist gut.');
+});
+
+test('buildSessionQueue cross-mix combines selected chapters, excludes unselected, and filters subMode', () => {
+  const customCh4 = {
+    id: 'ch04',
+    number: 4,
+    titleDe: 'Wohnung',
+    titleEn: 'Apartment',
+    vocab: [{ id: 'ch04_v01', article: 'der', word: 'Tisch', meaningEn: 'table' }],
+    cloze: [{ id: 'ch04_c01', sentenceParts: ['Der ', ' ist neu.'], answers: ['Tisch'], wordBank: ['Tisch'] }],
+    grammar: [{ id: 'ch04_g01', type: 'mcq', options: ['a', 'b'], correctIndex: 0 }]
+  };
+  const allCh = DF.mergeChapters(DF.BUILTIN_CHAPTERS, [customCh4]);
+
+  const mixed = DF.SessionEngine.buildSessionQueue({
+    chapters: allCh,
+    mode: 'cross-mix',
+    chapterIds: ['ch01', 'ch04'],
+    subMode: 'all',
+    state: { srs: {}, exerciseProgress: { cloze: {}, grammar: {} } },
+    now: 1_700_000_000_000,
+    rng: () => 0.42
+  });
+  assert.ok(mixed.some((q) => q.chapterId === 'ch01'));
+  assert.ok(mixed.some((q) => q.chapterId === 'ch04'));
+  assert.ok(mixed.every((q) => q.chapterId === 'ch01' || q.chapterId === 'ch04'));
+
+  const onlyVocab = DF.SessionEngine.buildSessionQueue({
+    chapters: allCh,
+    mode: 'cross-mix',
+    chapterIds: ['ch01', 'ch04'],
+    subMode: 'vocab',
+    state: { srs: {}, exerciseProgress: { cloze: {}, grammar: {} } },
+    now: 1_700_000_000_000,
+    rng: () => 0.1
+  });
+  assert.equal(onlyVocab.length, 13);
+  assert.ok(onlyVocab.every((q) => q.kind === 'vocab'));
+});
+
+test('DEFAULT_SETTINGS and backup preserve audioFirstMode, articleBlitzSeconds, and bestArticleStreak', () => {
+  assert.equal(DF.DEFAULT_SETTINGS.audioFirstMode, false);
+  assert.equal(DF.DEFAULT_SETTINGS.articleBlitzSeconds, 2);
+
+  const exported = DF.buildBackupObject({
+    settings: { ...DF.DEFAULT_SETTINGS, audioFirstMode: true, articleBlitzSeconds: 3.5 },
+    srs: {},
+    exerciseProgress: { cloze: {}, grammar: {} },
+    activeSession: null,
+    customChapters: [],
+    stats: { bestArticleStreak: 14 }
+  });
+  const res = DF.Validator.validateBackupPayload(JSON.stringify(exported));
+  assert.equal(res.ok, true);
+  assert.equal(res.backup.settings.audioFirstMode, true);
+  assert.equal(res.backup.settings.articleBlitzSeconds, 3.5);
+  assert.equal(res.backup.stats.bestArticleStreak, 14);
+});
+
+test('OBSIDIAN_PROMPT_TEMPLATE documents Speed Article Drill, Audio-First, and Shadowing fields', () => {
+  assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /Speed Article Drill/i);
+  assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /Shadowing/i);
+  assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /fullSentenceDe/);
+  assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /Audio-First/i);
+});

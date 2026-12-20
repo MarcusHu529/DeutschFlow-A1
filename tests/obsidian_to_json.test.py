@@ -78,6 +78,9 @@ class ObsidianToJsonTests(unittest.TestCase):
         self.assertEqual(len(ch["cloze"][0]["sentenceParts"]), 3)
         self.assertEqual(ch["cloze"][0]["fullSentenceDe"], "Ich wohne in Berlin und lerne Deutsch.")
         self.assertEqual(len(ch["grammar"]), 3)
+        self.assertEqual(ch["grammar"][0]["fullSentenceDe"], "Der Tisch ist groß.")
+        self.assertEqual(ch["grammar"][1]["fullSentenceDe"], "Wo wohnst du?")
+        self.assertEqual(ch["grammar"][2]["fullSentenceDe"], "Heute wohne ich in Berlin.")
         self.assertEqual(mod.validate_chapters(chapters), [])
 
     def test_cli_writes_valid_json_file(self) -> None:

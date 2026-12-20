@@ -16,7 +16,13 @@ A zero-backend, single-file mobile-first PWA (EN / DE bilingual) for German A1 l
 - **iOS 原生德语发音（TTS）**：自动优选 `de-DE` 语音包（Anna / Helena / Martin / Sandy 等），支持 `1.0x` 常速与 `0.7x` 慢速朗读单词与例句。
 - **小型完形填空（Mini Cloze）**：支持 `Word Bank` 点选与 `Typing` 拼写双模式切换，内置德语特殊字符栏（`ä ö ü ß Ä Ö Ü`），对名词大小写疏忽提供温和提示（`Check capitalization / Großschreibung beachten`）。
 - **章节语法小测（Grammar Quiz）**：支持 `mcq`（单选）、`conjugation`（变位选择/拼写）、`reorder`（V2/V1/Satzklammer 词块重排）三种题型，附 EN/DE 双语解析。
-- **Obsidian 数据导入与备份（Data / Daten）**：严格 JSON Schema 校验、增量合并（保留同 `id` 的 SRS 进度）、存储用量监控、导出/复制备份、二次确认恢复。
+- **专项训练页（Üben / Drills）**：
+  - **der / die / das 冠词闪电战（Speed Article Drill）**：仅显示名词与复数，底部蓝/红/绿三键极速盲按连击（2.0s / 3.5s / 无计时），支持记录最高连击与错词重练，独立运行不覆盖当前 `In Progress` 会话。
+  - **盲听优先模式（Audio-First Flashcard）**：单词卡顶部随时开关，开启后正面隐藏德语拼写并自动播放发音，强化词尾（`-e / -st / -t`）与 `ie/ei` 听辨。
+  - **本地跟读对比（Shadowing 自检）**：调用浏览器 `MediaRecorder` 纯本地内存录音（不上传服务器），可在 `Üben` 跟读实验室、单词卡背面例句与完形填空完整句旁按住跟读并与德语 TTS 回放对比。
+- **跨章节混刷模式（Review → Cross-Chapter Mix）**：多选多个章节（含导入章节）打散混考词汇/完形/语法，默认隐藏题目所属章节号，打破语境依赖。
+- **Light / Dark 双主题 & 答题音效**：首页右上角与 `Daten` 页均可切换深浅色模式；选择题与完形填空内置 Web Audio API 答对/答错不同音效（可开关与试听）。
+- **Obsidian 数据导入与备份（Data / Daten）**：严格 JSON Schema 校验（自动剥离重复冠词并补全缺失的 `fullSentenceDe`）、增量合并（保留同 `id` 的 SRS 进度）、导入后自动同步至 `Üben` 与跨章节混刷、存储用量监控、导出/复制备份、二次确认恢复。
 - **离线 PWA**：包含 `manifest.webmanifest`、`sw.js` 与高分辨率 iOS 图标；`index.html` 本身也内嵌了 `apple-touch-icon`，可单独作为单文件运行。
 
 ---

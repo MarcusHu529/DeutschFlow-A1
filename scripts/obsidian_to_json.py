@@ -166,6 +166,10 @@ def _build_grammar_item(ch_prefix: str, idx: int, fields: Dict[str, str]) -> Dic
             raise ValueError(f"{ch_prefix} grammar #{idx}: correct index {correct} out of bounds.")
         item["options"] = options
         item["correctIndex"] = correct
+        if fields.get("full"):
+            item["fullSentenceDe"] = fields["full"]
+        elif "___" in item["questionDe"]:
+            item["fullSentenceDe"] = item["questionDe"].replace("___", options[correct], 1)
     elif g_type == "conjugation":
         item["infinitive"] = fields.get("infinitive", "")
         item["subject"] = fields.get("subject", "")
@@ -180,6 +184,14 @@ def _build_grammar_item(ch_prefix: str, idx: int, fields: Dict[str, str]) -> Dic
             item["correctIndex"] = correct
         if "answer" not in item and "options" not in item:
             raise ValueError(f"{ch_prefix} grammar #{idx}: conjugation requires 'answer' or 'options'.")
+        if fields.get("full"):
+            item["fullSentenceDe"] = fields["full"]
+        elif "___" in item["questionDe"]:
+            fill = item.get("answer") or (
+                item["options"][item["correctIndex"]] if "options" in item else ""
+            )
+            if fill:
+                item["fullSentenceDe"] = item["questionDe"].replace("___", fill, 1)
     elif g_type == "reorder":
         tokens = split_pipe(fields.get("tokens", ""))
         order = split_pipe(fields.get("order", ""))

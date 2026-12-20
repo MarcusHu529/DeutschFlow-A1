@@ -864,7 +864,7 @@
       -webkit-backdrop-filter: blur(18px);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 4px;
       z-index: 40;
     }
@@ -2063,6 +2063,431 @@
       font-size: 11.5px;
       color: var(--ink-muted);
     }
+
+    /* Üben / Drills & Feature Cards */
+    .drill-feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 16px;
+      margin-bottom: 13px;
+    }
+
+    .drill-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .drill-card-title {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .drill-card-sub {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    .drill-stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .speed-pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    /* Standalone Speed Article Drill View */
+    .drill-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .drill-stats-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .streak-pill {
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 750;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .blitz-timer-track {
+      height: 8px;
+      background: var(--surface-pill);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .blitz-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.05s linear, background-color 0.15s ease;
+    }
+
+    .blitz-timer-fill.urgent {
+      background: var(--danger);
+    }
+
+    .blitz-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow-md);
+      padding: 36px 20px;
+      text-align: center;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 260px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .blitz-card.hit {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .blitz-card.miss {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .blitz-noun {
+      font-size: 40px;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .blitz-plural {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .blitz-feedback {
+      min-height: 28px;
+      font-size: 15px;
+      font-weight: 750;
+      margin-top: 6px;
+    }
+
+    .blitz-feedback.hit { color: var(--success); }
+    .blitz-feedback.miss { color: var(--danger); }
+
+    .article-dock-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .article-blitz-btn {
+      min-height: 78px;
+      border-radius: 18px;
+      font-size: 24px;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border: 2px solid transparent;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .article-blitz-btn small {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.78;
+    }
+
+    .article-blitz-btn.btn-der {
+      background: var(--der-bg);
+      color: var(--der-ink);
+      border-color: var(--der-border);
+    }
+
+    .article-blitz-btn.btn-die {
+      background: var(--die-bg);
+      color: var(--die-ink);
+      border-color: var(--die-border);
+    }
+
+    .article-blitz-btn.btn-das {
+      background: var(--das-bg);
+      color: var(--das-ink);
+      border-color: var(--das-border);
+    }
+
+    .missed-list {
+      text-align: left;
+      margin-top: 14px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .missed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    /* Audio-First Flashcard Toggle */
+    .audio-first-pill {
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: var(--surface-pill);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .audio-first-pill.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .audio-first-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 22px;
+      background: var(--accent-bg);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      margin-bottom: 4px;
+    }
+
+    /* Local Shadowing Recorder Widget */
+    .shadow-widget {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .shadow-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .shadow-hold-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: none;
+    }
+
+    .shadow-hold-btn.recording {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: var(--danger);
+      animation: pulseRec 0.9s ease-in-out infinite;
+    }
+
+    @keyframes pulseRec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.28); }
+      50% { box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.08); }
+    }
+
+    .shadow-status {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    .shadow-status.error {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .shadow-sentence-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin: 10px 0 6px;
+    }
+
+    .shadow-sentence-de {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    .shadow-sentence-en {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-top: 4px;
+    }
+
+    /* Cross-Chapter Mix Card in Review */
+    .cross-mix-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 15px 16px;
+      margin-bottom: 14px;
+    }
+
+    .check-chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 8px 0 11px;
+    }
+
+    .chapter-check-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      border: 1.5px solid var(--border-strong);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .chapter-check-chip input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .chapter-check-chip.checked {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mix-type-pills {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .blind-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .blind-toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .quick-link-btn {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      min-height: 36px;
+      padding: 0 8px;
+      border-radius: 8px;
+    }
+
+    .quick-link-btn:hover {
+      background: var(--accent-bg);
+    }
   </style>
 </head>
 <body>
@@ -2112,12 +2537,89 @@
       <div id="chapters-list"></div>
     </main>
 
+    <!-- TRAIN / ÜBEN -->
+    <main id="view-train" class="view" aria-label="Focused Drills and Speaking">
+      <header class="app-header">
+        <div>
+          <h1 class="brand-title" style="font-size:24px;">Drills · Üben</h1>
+          <div class="brand-subtitle">Articles, blind listening &amp; shadowing</div>
+        </div>
+      </header>
+
+      <!-- Card 1: Der / Die / Das Speed Article Drill -->
+      <section class="drill-feature-card">
+        <div class="drill-card-head">
+          <div>
+            <h2 class="drill-card-title">der / die / das Blitz · 冠词闪电战</h2>
+            <div class="drill-card-sub">Noun + plural only. Tap blue / red / green before the timer ends to build gender muscle memory.</div>
+          </div>
+          <span id="blitz-best-badge" class="drill-stat-pill tabular">Best 0</span>
+        </div>
+        <div class="setting-row" style="margin-top:10px;margin-bottom:10px;">
+          <label for="blitz-chapter-select">Chapters · 章节范围</label>
+          <select id="blitz-chapter-select" class="select-input"></select>
+        </div>
+        <div class="setting-row" style="margin-bottom:12px;">
+          <label>Pace · 节奏</label>
+          <div id="blitz-speed-pills" class="speed-pills">
+            <button type="button" class="dur-pill active" data-blitz-sec="2">2.0s Blitz</button>
+            <button type="button" class="dur-pill" data-blitz-sec="3.5">3.5s Calm</button>
+            <button type="button" class="dur-pill" data-blitz-sec="0">Untimed</button>
+          </div>
+        </div>
+        <button id="btn-start-article-blitz" type="button" class="btn btn-primary btn-block">Start Article Blitz · Artikel-Blitz starten</button>
+      </section>
+
+      <!-- Card 2: Audio-First Flashcards -->
+      <section class="drill-feature-card">
+        <div class="drill-card-head">
+          <div>
+            <h2 class="drill-card-title">Audio-First · 盲听优先模式</h2>
+            <div class="drill-card-sub">Hide German spelling on flashcard fronts so you hear verb endings (-e / -st / -t) and ie/ei sounds first.</div>
+          </div>
+          <span id="audio-first-status-pill" class="drill-stat-pill">Off</span>
+        </div>
+        <div class="setting-row" style="margin-top:10px;margin-bottom:10px;">
+          <label>Default on flashcards · 单词卡默认开启</label>
+          <div id="train-audio-first-toggle" class="segmented" style="width:100%;">
+            <button type="button" data-audio-first="off">Off · Aus</button>
+            <button type="button" data-audio-first="on">On · Ein</button>
+          </div>
+        </div>
+        <div class="setting-row" style="margin-bottom:12px;">
+          <label for="audio-first-chapter-select">Practice scope · 练习章节</label>
+          <select id="audio-first-chapter-select" class="select-input"></select>
+        </div>
+        <button id="btn-start-audio-first" type="button" class="btn btn-secondary btn-block">Start Audio-First Session · 盲听开始</button>
+      </section>
+
+      <!-- Card 3: Local Shadowing Lab -->
+      <section class="drill-feature-card">
+        <div class="drill-card-head">
+          <div>
+            <h2 class="drill-card-title">Shadowing Lab · 本地跟读对比</h2>
+            <div class="drill-card-sub">100% local in-memory recording (never uploaded). Hold to shadow and compare with German TTS.</div>
+          </div>
+          <span id="shadow-lab-count" class="drill-stat-pill tabular">0</span>
+        </div>
+        <div class="setting-row" style="margin-top:10px;margin-bottom:8px;">
+          <label for="shadow-chapter-select">Sentence source · 句子范围</label>
+          <select id="shadow-chapter-select" class="select-input"></select>
+        </div>
+        <div id="shadow-lab-card-slot"></div>
+        <div class="btn-row" style="margin-top:10px;margin-bottom:0;">
+          <button id="btn-shadow-shuffle" type="button" class="btn btn-outline btn-sm">Shuffle · 随机</button>
+          <button id="btn-shadow-next" type="button" class="btn btn-outline btn-sm">Next Sentence →</button>
+        </div>
+      </section>
+    </main>
+
     <!-- REVIEW / WIEDERHOLEN -->
     <main id="view-review" class="view" aria-label="Review and Vocabulary">
       <header class="app-header">
         <div>
           <h1 class="brand-title" style="font-size:24px;">Review · Wiederholen</h1>
-          <div class="brand-subtitle">Due cards, hard words &amp; lexicon</div>
+          <div class="brand-subtitle">Mix chapters, due cards &amp; lexicon</div>
         </div>
       </header>
 
@@ -2133,6 +2635,32 @@
           <div class="launcher-sub">Lapsed words &amp; wrong items</div>
         </button>
       </div>
+
+      <!-- Cross-Chapter Mix -->
+      <section class="cross-mix-card" aria-label="Cross-Chapter Mix">
+        <div class="drill-card-head" style="margin-bottom:4px;">
+          <div>
+            <h2 class="drill-card-title">Cross-Chapter Mix · 跨章节混刷</h2>
+            <div class="drill-card-sub">Shuffle multiple chapters together to break chapter-context bias.</div>
+          </div>
+          <div style="display:inline-flex;gap:2px;flex-shrink:0;">
+            <button id="btn-mix-select-all" type="button" class="quick-link-btn">All</button>
+            <button id="btn-mix-select-none" type="button" class="quick-link-btn">None</button>
+          </div>
+        </div>
+        <div id="cross-mix-chapter-list" class="check-chip-grid"></div>
+        <div id="cross-mix-type-pills" class="mix-type-pills">
+          <button type="button" class="dur-pill active" data-mix-type="all">Mix</button>
+          <button type="button" class="dur-pill" data-mix-type="vocab">Vocab</button>
+          <button type="button" class="dur-pill" data-mix-type="cloze">Cloze</button>
+          <button type="button" class="dur-pill" data-mix-type="grammar">Grammar</button>
+        </div>
+        <label class="blind-toggle-row" for="cross-mix-hide-chapter">
+          <input id="cross-mix-hide-chapter" type="checkbox" checked>
+          <span>Hide chapter numbers · 隐藏所属章节号</span>
+        </label>
+        <button id="btn-start-cross-mix" type="button" class="btn btn-primary btn-block">Start Cross-Chapter Mix · 混刷开始</button>
+      </section>
 
       <div class="section-heading" style="margin-top:8px;">
         <h2>Vocabulary · Wortschatz</h2>
@@ -2306,6 +2834,32 @@
       <div id="session-dock" class="session-dock"></div>
     </section>
 
+    <!-- STANDALONE SPEED ARTICLE DRILL VIEW -->
+    <section id="view-drill" class="view view-session" aria-label="Speed Article Drill">
+      <div>
+        <div class="drill-topbar">
+          <button id="drill-exit-btn" type="button" class="session-exit-btn">
+            <span aria-hidden="true">←</span>
+            <span>Exit</span>
+          </button>
+          <div class="drill-stats-row">
+            <span id="drill-streak-pill" class="streak-pill tabular">🔥 0</span>
+            <span id="drill-best-pill" class="streak-pill tabular">Best 0</span>
+          </div>
+        </div>
+        <div class="session-progress-meta">
+          <span>der / die / das Blitz</span>
+          <span id="drill-counter-label" class="tabular">1 / 20</span>
+        </div>
+        <div id="drill-timer-track" class="blitz-timer-track">
+          <div id="drill-timer-fill" class="blitz-timer-fill"></div>
+        </div>
+      </div>
+
+      <div id="drill-stage" class="session-stage"></div>
+      <div id="drill-dock" class="session-dock"></div>
+    </section>
+
     <!-- BOTTOM TAB BAR -->
     <nav id="tab-bar" class="tab-bar" aria-label="Main navigation">
       <button type="button" class="tab-btn active" data-tab="home">
@@ -2314,6 +2868,12 @@
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
         </svg>
         <span>Kapitel</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="train">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span>Üben</span>
       </button>
       <button type="button" class="tab-btn" data-tab="review">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2358,7 +2918,9 @@
         preferredVoiceURI: '',
         clozeInputMode: 'wordbank',
         theme: 'light',
-        soundEffects: true
+        soundEffects: true,
+        audioFirstMode: false,
+        articleBlitzSeconds: 2
       });
 
       const OBSIDIAN_PROMPT_TEMPLATE = [
@@ -2368,8 +2930,12 @@
         '2. Root object: { "schemaVersion": "1.0", "chapters": [ { "id": "ch04", "number": 4, "titleDe": "...", "titleEn": "...", "level": "A1", "sourceNote": "...", "vocab": [...], "cloze": [...], "grammar": [...] } ] }.',
         '3. Unique IDs: ch04_v01, ch04_c01, ch04_g01 (keep existing IDs unchanged when updating).',
         '4. vocab fields: id, article ("der"|"die"|"das"|"die (Pl.)"|""), word, plural, partOfSpeech, meaningEn, exampleDe, exampleEn, note.',
+        '   - For Speed Article Drill: keep singular noun articles ONLY in "article" ("der"/"die"/"das") and NEVER repeat the article inside "word" (e.g. article:"der", word:"Tisch", plural:"die Tische").',
+        '   - For Audio-First & Shadowing: provide a natural spoken "exampleDe" + "exampleEn" for every word, and include verb endings (-e/-st/-t) and ie/ei or umlaut pairs when present.',
         '5. cloze fields: id, promptEn, sentenceParts (length MUST equal answers.length + 1), answers, wordBank (include all answers + distractors), fullSentenceDe, explanationEn, explanationDe.',
-        '6. grammar types: "mcq" (options, correctIndex), "conjugation" (infinitive, subject, answer, optional options/correctIndex), "reorder" (tokens, correctOrder, fullSentenceDe).',
+        '   - Always fill "fullSentenceDe" (used for Shadowing Lab & playback).',
+        '6. grammar types: "mcq" (options, correctIndex, fullSentenceDe), "conjugation" (infinitive, subject, answer, optional options/correctIndex, fullSentenceDe), "reorder" (tokens, correctOrder, fullSentenceDe).',
+        '   - Always include "fullSentenceDe" with the completed German sentence so it works in Shadowing Lab & Cross-Chapter Mix.',
         '7. Prioritize mistakes/notes from my Obsidian Markdown and include clear EN + DE explanations.'
       ].join('\n');
 
@@ -3410,10 +3976,17 @@
             if (typeof v.meaningEn !== 'string' || !v.meaningEn.trim()) {
               errors.push(p + '.meaningEn: required non-empty string.');
             }
+            let cleanWord = typeof v.word === 'string' ? v.word.trim() : '';
+            if (article === 'der' || article === 'die' || article === 'das') {
+              const dupPrefix = new RegExp('^' + article + '\\s+', 'i');
+              if (dupPrefix.test(cleanWord)) {
+                cleanWord = cleanWord.replace(dupPrefix, '').trim();
+              }
+            }
             cleanVocab.push({
               id: typeof v.id === 'string' ? v.id.trim() : '',
               article: article,
-              word: typeof v.word === 'string' ? v.word.trim() : '',
+              word: cleanWord,
               plural: v.plural ? String(v.plural).trim() : '',
               partOfSpeech: v.partOfSpeech ? String(v.partOfSpeech).trim() : (article ? 'Nomen' : ''),
               meaningEn: typeof v.meaningEn === 'string' ? v.meaningEn.trim() : '',
@@ -3467,13 +4040,20 @@
               cleanBank = cleanAnswers.slice();
               warnings.push(p + ': wordBank omitted; generated from answers.');
             }
+            const cleanParts = Array.isArray(cl.sentenceParts) ? cl.sentenceParts.map(String) : [];
+            let fullClozeDe = cl.fullSentenceDe ? String(cl.fullSentenceDe).trim() : '';
+            if (!fullClozeDe && cleanParts.length === cleanAnswers.length + 1 && cleanAnswers.length > 0) {
+              fullClozeDe = cleanParts.reduce(function (acc, part, idx) {
+                return acc + part + (idx < cleanAnswers.length ? cleanAnswers[idx] : '');
+              }, '').trim();
+            }
             cleanCloze.push({
               id: typeof cl.id === 'string' ? cl.id.trim() : '',
               promptEn: cl.promptEn ? String(cl.promptEn).trim() : 'Complete the sentence:',
-              sentenceParts: Array.isArray(cl.sentenceParts) ? cl.sentenceParts.map(String) : [],
+              sentenceParts: cleanParts,
               answers: cleanAnswers,
               wordBank: cleanBank,
-              fullSentenceDe: cl.fullSentenceDe ? String(cl.fullSentenceDe).trim() : '',
+              fullSentenceDe: fullClozeDe,
               explanationEn: cl.explanationEn ? String(cl.explanationEn).trim() : '',
               explanationDe: cl.explanationDe ? String(cl.explanationDe).trim() : ''
             });
@@ -3533,20 +4113,36 @@
               }
             }
 
+            const qDe = g.questionDe ? String(g.questionDe).trim() : '';
+            const gAnswer = g.answer !== undefined ? String(g.answer).trim() : undefined;
+            const gOptions = Array.isArray(g.options) ? g.options.map(String) : undefined;
+            const gCorrectIndex = typeof g.correctIndex === 'number' ? g.correctIndex : undefined;
+            const gCorrectOrder = Array.isArray(g.correctOrder) ? g.correctOrder.map(String) : undefined;
+            let fullGrammarDe = g.fullSentenceDe ? String(g.fullSentenceDe).trim() : '';
+            if (!fullGrammarDe) {
+              if (gType === 'reorder' && Array.isArray(gCorrectOrder) && gCorrectOrder.length > 0) {
+                fullGrammarDe = gCorrectOrder.join(' ').trim();
+              } else if (qDe && qDe.includes('___')) {
+                const fill = gAnswer !== undefined
+                  ? gAnswer
+                  : (Array.isArray(gOptions) && gCorrectIndex !== undefined && gOptions[gCorrectIndex] !== undefined ? gOptions[gCorrectIndex] : '');
+                if (fill) fullGrammarDe = qDe.replace('___', fill).trim();
+              }
+            }
             cleanGrammar.push({
               id: typeof g.id === 'string' ? g.id.trim() : '',
               type: gType,
               grammarTopic: g.grammarTopic ? String(g.grammarTopic).trim() : 'Grammatik',
-              questionDe: g.questionDe ? String(g.questionDe).trim() : '',
+              questionDe: qDe,
               questionEn: g.questionEn ? String(g.questionEn).trim() : '',
               infinitive: g.infinitive ? String(g.infinitive).trim() : '',
               subject: g.subject ? String(g.subject).trim() : '',
-              answer: g.answer !== undefined ? String(g.answer).trim() : undefined,
-              options: Array.isArray(g.options) ? g.options.map(String) : undefined,
-              correctIndex: typeof g.correctIndex === 'number' ? g.correctIndex : undefined,
+              answer: gAnswer,
+              options: gOptions,
+              correctIndex: gCorrectIndex,
               tokens: Array.isArray(g.tokens) ? g.tokens.map(String) : undefined,
-              correctOrder: Array.isArray(g.correctOrder) ? g.correctOrder.map(String) : undefined,
-              fullSentenceDe: g.fullSentenceDe ? String(g.fullSentenceDe).trim() : '',
+              correctOrder: gCorrectOrder,
+              fullSentenceDe: fullGrammarDe,
               explanationEn: g.explanationEn ? String(g.explanationEn).trim() : '',
               explanationDe: g.explanationDe ? String(g.explanationDe).trim() : ''
             });
@@ -3647,7 +4243,10 @@
           activeSession: parsed.activeSession && typeof parsed.activeSession === 'object'
             ? deepClone(parsed.activeSession)
             : null,
-          customChapters: cleanCustomChapters
+          customChapters: cleanCustomChapters,
+          stats: {
+            bestArticleStreak: Math.max(0, Number(parsed.stats && parsed.stats.bestArticleStreak) || 0)
+          }
         };
 
         return {
@@ -4069,6 +4668,92 @@
         });
       }
 
+      function shuffleArray(arr, rng) {
+        const copy = (arr || []).slice();
+        const rand = typeof rng === 'function' ? rng : Math.random;
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(rand() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function filterChaptersByIds(chapters, chapterIds) {
+        if (!Array.isArray(chapterIds) || chapterIds.length === 0) return chapters || [];
+        const allowed = new Set(chapterIds);
+        return (chapters || []).filter(function (ch) { return allowed.has(ch.id); });
+      }
+
+      function getArticleDrillNouns(chapters, chapterIds) {
+        const pool = filterChaptersByIds(chapters, chapterIds);
+        const nouns = [];
+        pool.forEach(function (ch) {
+          (ch.vocab || []).forEach(function (v) {
+            if (v && (v.article === 'der' || v.article === 'die' || v.article === 'das') && v.word) {
+              nouns.push({
+                id: v.id,
+                chapterId: ch.id,
+                article: v.article,
+                word: v.word,
+                plural: v.plural || '',
+                meaningEn: v.meaningEn || ''
+              });
+            }
+          });
+        });
+        return nouns;
+      }
+
+      function getShadowingSentences(chapters, chapterIds) {
+        const pool = filterChaptersByIds(chapters, chapterIds);
+        const seen = new Set();
+        const out = [];
+        function addSentence(de, en, source, chapterId, itemId) {
+          const cleaned = String(de || '').trim();
+          if (!cleaned) return;
+          const key = cleaned.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+          out.push({
+            id: itemId,
+            chapterId: chapterId,
+            source: source,
+            de: cleaned,
+            en: String(en || '').trim()
+          });
+        }
+        pool.forEach(function (ch) {
+          (ch.vocab || []).forEach(function (v) {
+            addSentence(v.exampleDe, v.exampleEn || v.meaningEn, 'Example', ch.id, v.id);
+          });
+          (ch.cloze || []).forEach(function (cl) {
+            let full = cl.fullSentenceDe || '';
+            if (!full && Array.isArray(cl.sentenceParts) && Array.isArray(cl.answers) &&
+                cl.sentenceParts.length === cl.answers.length + 1) {
+              full = cl.sentenceParts.reduce(function (acc, part, idx) {
+                return acc + part + (idx < cl.answers.length ? cl.answers[idx] : '');
+              }, '');
+            }
+            addSentence(full, cl.promptEn, 'Cloze', ch.id, cl.id);
+          });
+          (ch.grammar || []).forEach(function (g) {
+            let full = g.fullSentenceDe || '';
+            if (!full && g.type === 'reorder' && Array.isArray(g.correctOrder)) {
+              full = g.correctOrder.join(' ');
+            } else if (!full && g.questionDe && g.questionDe.includes('___')) {
+              const fill = g.answer !== undefined
+                ? g.answer
+                : (Array.isArray(g.options) && g.correctIndex !== undefined ? g.options[g.correctIndex] : '');
+              if (fill) full = g.questionDe.replace('___', fill);
+            }
+            addSentence(full, g.questionEn || g.grammarTopic, 'Grammar', ch.id, g.id);
+          });
+        });
+        return out;
+      }
+
       function buildSessionQueue(params) {
         const chapters = params.chapters || [];
         const chapterId = params.chapterId;
@@ -4078,6 +4763,96 @@
         const srsMap = state.srs || {};
         const clozeMap = (state.exerciseProgress && state.exerciseProgress.cloze) || {};
         const grammarMap = (state.exerciseProgress && state.exerciseProgress.grammar) || {};
+
+        if (mode === 'cross-mix') {
+          const ids = Array.isArray(params.chapterIds) ? params.chapterIds : [];
+          if (ids.length === 0) return [];
+          const selected = filterChaptersByIds(chapters, ids);
+          const subMode = params.subMode || 'all';
+          const rng = params.rng;
+
+          const vocabPool = [];
+          const clozePool = [];
+          const grammarPool = [];
+          selected.forEach(function (ch) {
+            (ch.vocab || []).forEach(function (v) {
+              vocabPool.push({ kind: 'vocab', itemId: v.id, chapterId: ch.id, item: v });
+            });
+            (ch.cloze || []).forEach(function (c) {
+              clozePool.push({ kind: 'cloze', itemId: c.id, chapterId: ch.id, item: c });
+            });
+            (ch.grammar || []).forEach(function (g) {
+              grammarPool.push({ kind: 'grammar', itemId: g.id, chapterId: ch.id, item: g });
+            });
+          });
+
+          if (subMode === 'vocab') {
+            return shuffleArray(vocabPool, rng).map(function (e) {
+              return { kind: e.kind, itemId: e.itemId, chapterId: e.chapterId };
+            });
+          }
+          if (subMode === 'cloze') {
+            return shuffleArray(clozePool, rng).map(function (e) {
+              return { kind: e.kind, itemId: e.itemId, chapterId: e.chapterId };
+            });
+          }
+          if (subMode === 'grammar') {
+            return shuffleArray(grammarPool, rng).map(function (e) {
+              return { kind: e.kind, itemId: e.itemId, chapterId: e.chapterId };
+            });
+          }
+
+          // Balanced cross-chapter mix: shuffle within priority bands, cap per kind, then shuffle all together
+          const prioritizedVocab = shuffleArray(
+            vocabPool.filter(function (e) { return isWordDue(srsMap[e.itemId], now); }), rng
+          ).concat(
+            shuffleArray(
+              vocabPool.filter(function (e) {
+                const r = srsMap[e.itemId];
+                return !isWordDue(r, now) && (!r || r.masteryCount < 3);
+              }), rng
+            ),
+            shuffleArray(
+              vocabPool.filter(function (e) {
+                const r = srsMap[e.itemId];
+                return !isWordDue(r, now) && r && r.masteryCount >= 3;
+              }), rng
+            )
+          ).slice(0, 12);
+
+          const prioritizedCloze = shuffleArray(
+            clozePool.filter(function (e) {
+              const r = clozeMap[e.itemId];
+              return !r || !r.solved || r.lastCorrect === false;
+            }), rng
+          ).concat(
+            shuffleArray(
+              clozePool.filter(function (e) {
+                const r = clozeMap[e.itemId];
+                return r && r.solved && r.lastCorrect !== false;
+              }), rng
+            )
+          ).slice(0, 6);
+
+          const prioritizedGrammar = shuffleArray(
+            grammarPool.filter(function (e) {
+              const r = grammarMap[e.itemId];
+              return !r || !r.solved || r.lastCorrect === false;
+            }), rng
+          ).concat(
+            shuffleArray(
+              grammarPool.filter(function (e) {
+                const r = grammarMap[e.itemId];
+                return r && r.solved && r.lastCorrect !== false;
+              }), rng
+            )
+          ).slice(0, 8);
+
+          const combined = prioritizedVocab.concat(prioritizedCloze, prioritizedGrammar).map(function (e) {
+            return { kind: e.kind, itemId: e.itemId, chapterId: e.chapterId };
+          });
+          return shuffleArray(combined, rng);
+        }
 
         if (mode === 'due-all') {
           const due = [];
@@ -4257,6 +5032,9 @@
         gradeTextToken: gradeTextToken,
         gradeCloze: gradeCloze,
         gradeGrammar: gradeGrammar,
+        shuffleArray: shuffleArray,
+        getArticleDrillNouns: getArticleDrillNouns,
+        getShadowingSentences: getShadowingSentences,
         buildSessionQueue: buildSessionQueue,
         insertRequeueItem: insertRequeueItem,
         buildItemIndex: buildItemIndex,
@@ -4365,12 +5143,20 @@
           }
         }
 
-        function speak(text, rate, preferredVoiceURI, buttonEl) {
+        function speak(text, rate, preferredVoiceURI, buttonEl, onEnd) {
           const phrase = String(text || '').trim();
           if (!phrase) return false;
           if (!isSupported()) {
             showToast('Audio requires iOS Safari / Speech API', 'error');
+            if (typeof onEnd === 'function') onEnd();
             return false;
+          }
+          let finished = false;
+          function finishOnce() {
+            if (finished) return;
+            finished = true;
+            clearSpeakingHighlight();
+            if (typeof onEnd === 'function') onEnd();
           }
           try {
             clearSpeakingHighlight();
@@ -4386,15 +5172,15 @@
               activeButtonEl = buttonEl;
               buttonEl.classList.add('speaking');
             }
-            utter.onend = clearSpeakingHighlight;
-            utter.onerror = clearSpeakingHighlight;
+            utter.onend = finishOnce;
+            utter.onerror = finishOnce;
             const estMs = Math.max(1200, Math.min(10000, phrase.length * 110 / utter.rate));
-            fallbackTimer = setTimeout(clearSpeakingHighlight, estMs);
+            fallbackTimer = setTimeout(finishOnce, estMs);
 
             window.speechSynthesis.speak(utter);
             return true;
           } catch (_err) {
-            clearSpeakingHighlight();
+            finishOnce();
             return false;
           }
         }
@@ -4505,6 +5291,225 @@
 
       const SoundFX = createSoundFX();
 
+      /* =========================================================
+         8C. LOCAL IN-MEMORY SHADOWING RECORDER (MediaRecorder API)
+         ========================================================= */
+      function createShadowingRecorder() {
+        let mediaRecorder = null;
+        let activeStream = null;
+        let chunks = [];
+        let maxTimerId = null;
+        let startedAt = 0;
+        let currentAudio = null;
+        let pendingCancel = false;
+        let starting = false;
+        const objectUrls = new Map();
+
+        function isSupported() {
+          return typeof navigator !== 'undefined' &&
+            Boolean(navigator.mediaDevices) &&
+            typeof navigator.mediaDevices.getUserMedia === 'function' &&
+            typeof window !== 'undefined' &&
+            typeof window.MediaRecorder === 'function';
+        }
+
+        function pickSupportedMimeType() {
+          if (typeof window === 'undefined' || typeof window.MediaRecorder !== 'function' ||
+              typeof window.MediaRecorder.isTypeSupported !== 'function') {
+            return '';
+          }
+          const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+          for (let i = 0; i < candidates.length; i += 1) {
+            try {
+              if (window.MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+            } catch (_err) { /* ignore */ }
+          }
+          return '';
+        }
+
+        function releaseStream() {
+          if (maxTimerId) {
+            clearTimeout(maxTimerId);
+            maxTimerId = null;
+          }
+          if (activeStream) {
+            try {
+              activeStream.getTracks().forEach(function (t) { t.stop(); });
+            } catch (_err) { /* ignore */ }
+            activeStream = null;
+          }
+        }
+
+        function revokeSlot(slotKey) {
+          if (!slotKey || !objectUrls.has(slotKey)) return;
+          try { URL.revokeObjectURL(objectUrls.get(slotKey)); } catch (_err) { /* ignore */ }
+          objectUrls.delete(slotKey);
+        }
+
+        function stopPlayback() {
+          if (currentAudio) {
+            try {
+              currentAudio.pause();
+              currentAudio.currentTime = 0;
+            } catch (_err) { /* ignore */ }
+            currentAudio = null;
+          }
+        }
+
+        function stopRecording() {
+          if (starting) {
+            pendingCancel = true;
+          }
+          if (mediaRecorder && mediaRecorder.state === 'recording') {
+            try { mediaRecorder.stop(); } catch (_err) { releaseStream(); }
+          } else {
+            releaseStream();
+          }
+        }
+
+        function startRecording(opts) {
+          const onStart = opts && opts.onStart;
+          const onStop = opts && opts.onStop;
+          const onError = opts && opts.onError;
+          const slotKey = (opts && opts.slotKey) || 'default';
+
+          if (!isSupported()) {
+            if (onError) onError('Microphone recording is unavailable in this browser.');
+            return Promise.resolve(false);
+          }
+
+          stopPlayback();
+          stopRecording();
+          pendingCancel = false;
+          starting = true;
+          chunks = [];
+
+          return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+            starting = false;
+            if (pendingCancel) {
+              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_err) { /* ignore */ }
+              pendingCancel = false;
+              return false;
+            }
+            activeStream = stream;
+            const mimeType = pickSupportedMimeType();
+            const recOptions = mimeType ? { mimeType: mimeType } : undefined;
+            try {
+              mediaRecorder = recOptions ? new window.MediaRecorder(stream, recOptions) : new window.MediaRecorder(stream);
+            } catch (_err) {
+              mediaRecorder = new window.MediaRecorder(stream);
+            }
+
+            const chosenMime = mediaRecorder.mimeType || mimeType || 'audio/mp4';
+            startedAt = Date.now();
+
+            mediaRecorder.ondataavailable = function (ev) {
+              if (ev && ev.data && ev.data.size > 0) chunks.push(ev.data);
+            };
+            mediaRecorder.onerror = function () {
+              releaseStream();
+              mediaRecorder = null;
+              if (onError) onError('Recording failed. Please try again.');
+            };
+            mediaRecorder.onstop = function () {
+              const durationMs = Math.max(0, Date.now() - startedAt);
+              const recordedChunks = chunks.slice();
+              chunks = [];
+              releaseStream();
+              mediaRecorder = null;
+              if (recordedChunks.length === 0) {
+                if (onError) onError('No audio captured. Hold slightly longer while speaking.');
+                return;
+              }
+              try {
+                const blob = new Blob(recordedChunks, { type: chosenMime });
+                revokeSlot(slotKey);
+                const url = URL.createObjectURL(blob);
+                objectUrls.set(slotKey, url);
+                if (onStop) onStop({ url: url, durationMs: durationMs, mimeType: chosenMime, slotKey: slotKey });
+              } catch (_err) {
+                if (onError) onError('Could not prepare audio playback.');
+              }
+            };
+
+            mediaRecorder.start();
+            maxTimerId = setTimeout(function () {
+              stopRecording();
+            }, 20000);
+            if (onStart) onStart();
+            return true;
+          }).catch(function (err) {
+            starting = false;
+            releaseStream();
+            const msg = err && err.name === 'NotAllowedError'
+              ? 'Microphone permission denied. Allow mic access in browser settings.'
+              : 'Microphone unavailable on this device/browser.';
+            if (onError) onError(msg);
+            return false;
+          });
+        }
+
+        function playRecording(url, onEnd) {
+          if (!url || typeof Audio !== 'function') {
+            if (onEnd) onEnd();
+            return false;
+          }
+          stopPlayback();
+          try {
+            const audio = new Audio(url);
+            currentAudio = audio;
+            audio.onended = function () {
+              if (currentAudio === audio) currentAudio = null;
+              if (onEnd) onEnd();
+            };
+            audio.onerror = function () {
+              if (currentAudio === audio) currentAudio = null;
+              if (onEnd) onEnd();
+            };
+            const p = audio.play();
+            if (p && typeof p.catch === 'function') {
+              p.catch(function () {
+                if (currentAudio === audio) currentAudio = null;
+                if (onEnd) onEnd();
+              });
+            }
+            return true;
+          } catch (_err) {
+            currentAudio = null;
+            if (onEnd) onEnd();
+            return false;
+          }
+        }
+
+        function cleanup() {
+          pendingCancel = true;
+          stopPlayback();
+          stopRecording();
+          objectUrls.forEach(function (url) {
+            try { URL.revokeObjectURL(url); } catch (_err) { /* ignore */ }
+          });
+          objectUrls.clear();
+        }
+
+        function isRecording() {
+          return Boolean(mediaRecorder && mediaRecorder.state === 'recording');
+        }
+
+        return {
+          isSupported: isSupported,
+          pickSupportedMimeType: pickSupportedMimeType,
+          startRecording: startRecording,
+          stopRecording: stopRecording,
+          playRecording: playRecording,
+          stopPlayback: stopPlayback,
+          revokeSlot: revokeSlot,
+          cleanup: cleanup,
+          isRecording: isRecording
+        };
+      }
+
+      const Shadowing = createShadowingRecorder();
+
       const MOON_ICON_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
       const SUN_ICON_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
 
@@ -4543,7 +5548,10 @@
             grammar: deepClone((state.exerciseProgress && state.exerciseProgress.grammar) || {})
           },
           activeSession: state.activeSession ? deepClone(state.activeSession) : null,
-          customChapters: deepClone(state.customChapters || [])
+          customChapters: deepClone(state.customChapters || []),
+          stats: {
+            bestArticleStreak: Math.max(0, Number(state.stats && state.stats.bestArticleStreak) || 0)
+          }
         };
       }
 
@@ -4553,7 +5561,8 @@
           srs: {},
           exerciseProgress: { cloze: {}, grammar: {} },
           activeSession: null,
-          customChapters: []
+          customChapters: [],
+          stats: { bestArticleStreak: 0 }
         };
       }
 
@@ -4575,6 +5584,19 @@
       let pendingRestoreBackup = null;
       let toastTimer = null;
       let modalDurationMinutes = 10;
+      let lastAutoSpokenCardKey = null;
+      let crossMixSelectedChapterIds = new Set();
+      let crossMixInitialized = false;
+      let crossMixSubMode = 'all';
+      let crossMixHideChapter = true;
+      let blitzChapterScope = 'all';
+      let audioFirstChapterScope = 'all';
+      let shadowChapterScope = 'all';
+      let shadowSentenceIndex = 0;
+      let shadowPoolOrder = [];
+      let drillState = null;       // Standalone Speed Article Drill state
+      let drillTimerId = null;
+      let drillAdvanceTimerId = null;
 
       function rebuildChapterCache() {
         chapters = mergeChapters(BUILTIN_CHAPTERS, state.customChapters);
@@ -4599,7 +5621,10 @@
               grammar: (parsed.exerciseProgress && parsed.exerciseProgress.grammar) || {}
             },
             activeSession: parsed.activeSession || null,
-            customChapters: Array.isArray(parsed.customChapters) ? parsed.customChapters : []
+            customChapters: Array.isArray(parsed.customChapters) ? parsed.customChapters : [],
+            stats: {
+              bestArticleStreak: Math.max(0, Number(parsed.stats && parsed.stats.bestArticleStreak) || 0)
+            }
           };
         } catch (_err) {
           state = createEmptyState();
@@ -4613,7 +5638,8 @@
           srs: state.srs,
           exerciseProgress: state.exerciseProgress,
           activeSession: state.activeSession,
-          customChapters: state.customChapters
+          customChapters: state.customChapters,
+          stats: state.stats || { bestArticleStreak: 0 }
         };
         const res = storage.saveRaw(JSON.stringify(payload));
         updateStorageMeterUI();
@@ -4711,12 +5737,23 @@
         if (mode === 'grammar') return 'Grammar · Grammatik';
         if (mode === 'due-all') return 'Due Reviews · Fällig';
         if (mode === 'lapsed-all') return 'Hard & Mistakes · Fehler';
+        if (mode === 'cross-mix') return 'Cross-Chapter Mix · Mischtest';
         return 'Mixed Session · Mix';
       }
 
-      function getChapterDisplayName(chapterId, mode) {
+      function getChapterDisplayName(chapterId, mode, sess) {
         if (mode === 'due-all') return 'All Chapters · Due Reviews';
         if (mode === 'lapsed-all') return 'All Chapters · Hard & Mistakes';
+        if (mode === 'cross-mix') {
+          const count = sess && Array.isArray(sess.chapterIds) ? sess.chapterIds.length : 0;
+          if (sess && sess.hideChapterLabel) {
+            return count > 0
+              ? ('Cross-Chapter Mix (' + count + ' ch) · Mischtest')
+              : 'Cross-Chapter Mix · Mischtest';
+          }
+          const chBlind = itemIndex.chaptersById[chapterId];
+          return chBlind ? ('Kapitel ' + chBlind.number + ' · ' + chBlind.titleDe) : 'Cross-Chapter Mix · Mischtest';
+        }
         const ch = itemIndex.chaptersById[chapterId];
         return ch ? ('Kapitel ' + ch.number + ' · ' + ch.titleDe) : 'DeutschFlow A1';
       }
@@ -4764,11 +5801,14 @@
       function showTab(tabName) {
         currentTab = tabName;
         stopTimerLoop();
+        stopDrillTimers();
         TTS.stop();
+        Shadowing.cleanup();
         document.getElementById('view-session').classList.remove('active');
+        document.getElementById('view-drill').classList.remove('active');
         document.getElementById('tab-bar').classList.remove('hidden');
 
-        ['home', 'review', 'data'].forEach(function (t) {
+        ['home', 'train', 'review', 'data'].forEach(function (t) {
           const el = document.getElementById('view-' + t);
           if (el) el.classList.toggle('active', t === tabName);
         });
@@ -4777,17 +5817,36 @@
         });
 
         if (tabName === 'home') renderHomeView();
+        if (tabName === 'train') renderTrainView();
         if (tabName === 'review') renderReviewView();
         if (tabName === 'data') renderDataView();
         window.scrollTo(0, 0);
       }
 
       function showSessionView() {
-        document.getElementById('view-home').classList.remove('active');
-        document.getElementById('view-review').classList.remove('active');
-        document.getElementById('view-data').classList.remove('active');
+        stopDrillTimers();
+        Shadowing.cleanup();
+        ['home', 'train', 'review', 'data'].forEach(function (t) {
+          const el = document.getElementById('view-' + t);
+          if (el) el.classList.remove('active');
+        });
+        document.getElementById('view-drill').classList.remove('active');
         document.getElementById('tab-bar').classList.add('hidden');
         document.getElementById('view-session').classList.add('active');
+        window.scrollTo(0, 0);
+      }
+
+      function showDrillView() {
+        stopTimerLoop();
+        TTS.stop();
+        Shadowing.cleanup();
+        ['home', 'train', 'review', 'data'].forEach(function (t) {
+          const el = document.getElementById('view-' + t);
+          if (el) el.classList.remove('active');
+        });
+        document.getElementById('view-session').classList.remove('active');
+        document.getElementById('tab-bar').classList.add('hidden');
+        document.getElementById('view-drill').classList.add('active');
         window.scrollTo(0, 0);
       }
 
@@ -4805,7 +5864,7 @@
         const done = Math.min(sess.currentIndex, total);
         const timeText = sess.untimed ? 'Untimed' : (formatClock(sess.remainingSeconds) + ' left');
         const parts = [modeDisplayLabel(sess.mode)];
-        if (sess.mode === 'mixed' || sess.mode === 'lapsed-all') {
+        if (sess.mode === 'mixed' || sess.mode === 'lapsed-all' || sess.mode === 'cross-mix') {
           const curItem = sess.queue[sess.currentIndex];
           if (curItem) {
             parts.push(curItem.kind === 'vocab' ? 'Flashcard' : (curItem.kind === 'cloze' ? 'Cloze' : 'Grammar'));
@@ -4814,6 +5873,139 @@
         parts.push(done + '/' + total + ' done');
         parts.push(timeText);
         return parts.join(' · ');
+      }
+
+      function mountShadowingControl(containerEl, sentenceText, slotKey, includeNativeButtons) {
+        if (!containerEl || !sentenceText) return;
+        let recordedUrl = null;
+        let recordedDurationMs = 0;
+        let isHolding = false;
+        let pressStartedAt = 0;
+        let isActiveRec = false;
+        let statusText = Shadowing.isSupported()
+          ? 'Hold to record (or tap to start/stop). Stored locally in memory only.'
+          : 'Microphone recording is unavailable in this browser. Open in Safari/Chrome over HTTPS to shadow.';
+        let statusError = false;
+
+        function renderControls() {
+          const nativeBtns = includeNativeButtons
+            ? '<button type="button" class="audio-btn" data-sh-native="1">🔊 1.0x</button>' +
+              '<button type="button" class="audio-btn" data-sh-native="0.7">🐢 0.7x</button>'
+            : '';
+          const recLabel = isActiveRec ? '⏹ Release / Stop' : '🎤 Hold to Shadow';
+          const playbackBtns = recordedUrl
+            ? '<button type="button" class="audio-btn" data-sh-mine="1">▶ Mine (' + (recordedDurationMs / 1000).toFixed(1) + 's)</button>' +
+              '<button type="button" class="audio-btn" data-sh-compare="1">⇄ Compare</button>'
+            : '';
+          containerEl.innerHTML =
+            '<div class="shadow-widget">' +
+              '<div class="shadow-btn-row">' +
+                nativeBtns +
+                '<button type="button" class="shadow-hold-btn' + (isActiveRec ? ' recording' : '') + '" data-sh-hold="1">' +
+                  escapeHtml(recLabel) +
+                '</button>' +
+                playbackBtns +
+              '</div>' +
+              '<div class="shadow-status' + (statusError ? ' error' : '') + '">' + escapeHtml(statusText) + '</div>' +
+            '</div>';
+
+          containerEl.querySelectorAll('[data-sh-native]').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              TTS.unlock();
+              Shadowing.stopPlayback();
+              TTS.speak(sentenceText, Number(btn.dataset.shNative) || 1.0, state.settings.preferredVoiceURI, btn);
+            });
+          });
+
+          const holdBtn = containerEl.querySelector('[data-sh-hold]');
+          if (holdBtn) {
+            holdBtn.addEventListener('pointerdown', function (e) {
+              e.stopPropagation();
+              if (e.button !== undefined && e.button !== 0) return;
+              if (isActiveRec) {
+                Shadowing.stopRecording();
+                return;
+              }
+              TTS.stop();
+              Shadowing.stopPlayback();
+              isHolding = true;
+              pressStartedAt = Date.now();
+              Shadowing.startRecording({
+                slotKey: slotKey,
+                onStart: function () {
+                  isActiveRec = true;
+                  statusError = false;
+                  statusText = 'Recording locally… release (or tap Stop) to finish.';
+                  renderControls();
+                },
+                onStop: function (res) {
+                  isActiveRec = false;
+                  isHolding = false;
+                  recordedUrl = res.url;
+                  recordedDurationMs = res.durationMs;
+                  statusError = false;
+                  statusText = 'Saved in memory (' + (res.durationMs / 1000).toFixed(1) + 's). Tap Mine or Compare.';
+                  renderControls();
+                },
+                onError: function (msg) {
+                  isActiveRec = false;
+                  isHolding = false;
+                  statusError = true;
+                  statusText = msg;
+                  renderControls();
+                }
+              });
+            });
+            function handleRelease(e) {
+              if (!isHolding) return;
+              e.stopPropagation();
+              isHolding = false;
+              // If user held >= 350ms, treat as hold-to-record and stop on release;
+              // quick tap (< 350ms) stays recording until tapped again.
+              if (Date.now() - pressStartedAt >= 350 && isActiveRec) {
+                Shadowing.stopRecording();
+              }
+            }
+            holdBtn.addEventListener('pointerup', handleRelease);
+            holdBtn.addEventListener('pointercancel', handleRelease);
+          }
+
+          const mineBtn = containerEl.querySelector('[data-sh-mine]');
+          if (mineBtn) {
+            mineBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              TTS.stop();
+              mineBtn.classList.add('speaking');
+              Shadowing.playRecording(recordedUrl, function () {
+                mineBtn.classList.remove('speaking');
+              });
+            });
+          }
+
+          const cmpBtn = containerEl.querySelector('[data-sh-compare]');
+          if (cmpBtn) {
+            cmpBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              TTS.unlock();
+              Shadowing.stopPlayback();
+              statusError = false;
+              statusText = 'Playing native German, then your recording…';
+              const statusEl = containerEl.querySelector('.shadow-status');
+              if (statusEl) { statusEl.textContent = statusText; statusEl.classList.remove('error'); }
+              cmpBtn.classList.add('speaking');
+              TTS.speak(sentenceText, state.settings.ttsRate, state.settings.preferredVoiceURI, null, function () {
+                Shadowing.playRecording(recordedUrl, function () {
+                  cmpBtn.classList.remove('speaking');
+                  const sEl = containerEl.querySelector('.shadow-status');
+                  if (sEl) sEl.textContent = 'Comparison finished. Hold to re-record anytime.';
+                });
+              });
+            });
+          }
+        }
+
+        renderControls();
       }
 
       function renderHomeView() {
@@ -4840,7 +6032,7 @@
               '<div class="resume-top">' +
                 '<div>' +
                   '<div class="resume-eyebrow">In Progress · Pause gespeichert</div>' +
-                  '<div class="resume-title">' + escapeHtml(getChapterDisplayName(sess.chapterId, sess.mode)) + '</div>' +
+                  '<div class="resume-title">' + escapeHtml(getChapterDisplayName(sess.chapterId, sess.mode, sess)) + '</div>' +
                   '<div class="resume-meta tabular">' + escapeHtml(formatSessionSummaryMeta(sess)) + '</div>' +
                 '</div>' +
                 '<button id="btn-discard-session" type="button" class="resume-discard-btn" aria-label="Discard saved session" title="Discard session">' +
@@ -5003,8 +6195,401 @@
       }
 
       /* =========================================================
+         12B. TRAIN / ÜBEN VIEW & STANDALONE SPEED ARTICLE DRILL
+         ========================================================= */
+      function fillChapterSelectOptions(selectEl, currentValue, countLabelFn) {
+        if (!selectEl) return 'all';
+        const validIds = new Set(chapters.map(function (c) { return c.id; }));
+        const nextVal = (currentValue && currentValue !== 'all' && validIds.has(currentValue)) ? currentValue : 'all';
+        let html = '<option value="all">All Chapters · Alle (' + countLabelFn(null) + ')</option>';
+        chapters.forEach(function (ch) {
+          html += '<option value="' + escapeHtml(ch.id) + '">Kapitel ' + escapeHtml(ch.number) + ' · ' +
+            escapeHtml(ch.titleDe) + ' (' + countLabelFn([ch.id]) + ')</option>';
+        });
+        selectEl.innerHTML = html;
+        selectEl.value = nextVal;
+        return nextVal;
+      }
+
+      function rebuildShadowPool() {
+        const ids = shadowChapterScope === 'all' ? null : [shadowChapterScope];
+        shadowPoolOrder = getShadowingSentences(chapters, ids);
+        shadowSentenceIndex = 0;
+      }
+
+      function renderShadowLabCard() {
+        const slot = document.getElementById('shadow-lab-card-slot');
+        const countEl = document.getElementById('shadow-lab-count');
+        if (!slot) return;
+        if (countEl) countEl.textContent = shadowPoolOrder.length + ' sent.';
+        if (shadowPoolOrder.length === 0) {
+          slot.innerHTML = '<div class="empty-state" style="padding:16px;">No German sentences in this chapter yet. Add exampleDe or fullSentenceDe when importing JSON.</div>';
+          return;
+        }
+        const safeIdx = ((shadowSentenceIndex % shadowPoolOrder.length) + shadowPoolOrder.length) % shadowPoolOrder.length;
+        shadowSentenceIndex = safeIdx;
+        const item = shadowPoolOrder[safeIdx];
+        slot.innerHTML =
+          '<div class="shadow-sentence-box">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+              '<span class="pos-badge">' + escapeHtml(item.source) + '</span>' +
+              '<span class="tabular" style="font-size:11.5px;color:var(--ink-muted);font-weight:700;">' + (safeIdx + 1) + ' / ' + shadowPoolOrder.length + '</span>' +
+            '</div>' +
+            '<div class="shadow-sentence-de">' + escapeHtml(item.de) + '</div>' +
+            (item.en ? '<div class="shadow-sentence-en">' + escapeHtml(item.en) + '</div>' : '') +
+            '<div id="shadow-lab-recorder"></div>' +
+          '</div>';
+        mountShadowingControl(document.getElementById('shadow-lab-recorder'), item.de, 'lab_' + item.id, true);
+      }
+
+      function renderTrainView() {
+        const bestStreak = Math.max(0, Number(state.stats && state.stats.bestArticleStreak) || 0);
+        const bestBadge = document.getElementById('blitz-best-badge');
+        if (bestBadge) bestBadge.textContent = 'Best ' + bestStreak;
+
+        blitzChapterScope = fillChapterSelectOptions(
+          document.getElementById('blitz-chapter-select'),
+          blitzChapterScope,
+          function (ids) { return getArticleDrillNouns(chapters, ids).length + ' nouns'; }
+        );
+        const blitzPoolCount = getArticleDrillNouns(chapters, blitzChapterScope === 'all' ? null : [blitzChapterScope]).length;
+        const blitzBtn = document.getElementById('btn-start-article-blitz');
+        if (blitzBtn) blitzBtn.disabled = blitzPoolCount === 0;
+
+        const pace = Number(state.settings.articleBlitzSeconds);
+        document.querySelectorAll('#blitz-speed-pills button').forEach(function (btn) {
+          btn.classList.toggle('active', Number(btn.dataset.blitzSec) === (isNaN(pace) ? 2 : pace));
+        });
+
+        const afOn = Boolean(state.settings.audioFirstMode);
+        const afPill = document.getElementById('audio-first-status-pill');
+        if (afPill) afPill.textContent = afOn ? 'On' : 'Off';
+        document.querySelectorAll('#train-audio-first-toggle button').forEach(function (btn) {
+          btn.classList.toggle('active', (btn.dataset.audioFirst === 'on') === afOn);
+        });
+        audioFirstChapterScope = fillChapterSelectOptions(
+          document.getElementById('audio-first-chapter-select'),
+          audioFirstChapterScope,
+          function (ids) {
+            const list = filterChaptersByIds(chapters, ids);
+            const total = list.reduce(function (sum, c) { return sum + (c.vocab || []).length; }, 0);
+            return total + ' words';
+          }
+        );
+
+        shadowChapterScope = fillChapterSelectOptions(
+          document.getElementById('shadow-chapter-select'),
+          shadowChapterScope,
+          function (ids) { return getShadowingSentences(chapters, ids).length + ' sent.'; }
+        );
+        rebuildShadowPool();
+        renderShadowLabCard();
+      }
+
+      function stopDrillTimers() {
+        if (drillTimerId) {
+          clearInterval(drillTimerId);
+          drillTimerId = null;
+        }
+        if (drillAdvanceTimerId) {
+          clearTimeout(drillAdvanceTimerId);
+          drillAdvanceTimerId = null;
+        }
+      }
+
+      function startArticleDrill(customPool) {
+        const sourcePool = Array.isArray(customPool) && customPool.length > 0
+          ? customPool
+          : getArticleDrillNouns(chapters, blitzChapterScope === 'all' ? null : [blitzChapterScope]);
+        if (sourcePool.length === 0) {
+          showToast('No singular der/die/das nouns in this scope.', 'error');
+          return;
+        }
+        const roundLen = Math.min(20, Math.max(sourcePool.length, Math.min(20, sourcePool.length)));
+        const queue = shuffleArray(sourcePool).slice(0, roundLen);
+        const secSetting = Number(state.settings.articleBlitzSeconds);
+        const paceSeconds = [0, 2, 3.5].includes(secSetting) ? secSetting : 2;
+
+        drillState = {
+          queue: queue,
+          index: 0,
+          streak: 0,
+          maxStreak: 0,
+          correct: 0,
+          totalAnswered: 0,
+          missed: [],
+          locked: false,
+          paceMs: paceSeconds > 0 ? paceSeconds * 1000 : 0,
+          remainingMs: paceSeconds > 0 ? paceSeconds * 1000 : 0,
+          lastTickAt: Date.now(),
+          finished: false
+        };
+
+        TTS.unlock();
+        showDrillView();
+        renderArticleDrillCard();
+      }
+
+      function startDrillCountdown() {
+        if (drillTimerId) {
+          clearInterval(drillTimerId);
+          drillTimerId = null;
+        }
+        const ds = drillState;
+        const track = document.getElementById('drill-timer-track');
+        const fill = document.getElementById('drill-timer-fill');
+        if (!ds || ds.paceMs === 0) {
+          if (track) track.classList.add('hidden');
+          return;
+        }
+        if (track) track.classList.remove('hidden');
+        ds.remainingMs = ds.paceMs;
+        ds.lastTickAt = Date.now();
+        if (fill) {
+          fill.style.width = '100%';
+          fill.classList.remove('urgent');
+        }
+        drillTimerId = setInterval(function () {
+          if (!drillState || drillState.locked || drillState.finished || (typeof document !== 'undefined' && document.hidden)) {
+            if (drillState) drillState.lastTickAt = Date.now();
+            return;
+          }
+          const now = Date.now();
+          const dt = Math.max(0, now - drillState.lastTickAt);
+          drillState.lastTickAt = now;
+          drillState.remainingMs = Math.max(0, drillState.remainingMs - dt);
+          const pct = (drillState.remainingMs / drillState.paceMs) * 100;
+          if (fill) {
+            fill.style.width = pct + '%';
+            fill.classList.toggle('urgent', pct <= 35);
+          }
+          if (drillState.remainingMs <= 0) {
+            clearInterval(drillTimerId);
+            drillTimerId = null;
+            handleArticleDrillAnswer(null); // Timeout
+          }
+        }, 50);
+      }
+
+      function renderArticleDrillCard() {
+        const ds = drillState;
+        if (!ds) { showTab('train'); return; }
+        const best = Math.max(0, Number(state.stats && state.stats.bestArticleStreak) || 0);
+        document.getElementById('drill-streak-pill').textContent = '🔥 ' + ds.streak;
+        document.getElementById('drill-best-pill').textContent = 'Best ' + best;
+
+        if (ds.finished || ds.index >= ds.queue.length) {
+          renderArticleDrillRecap();
+          return;
+        }
+
+        const item = ds.queue[ds.index];
+        document.getElementById('drill-counter-label').textContent = (ds.index + 1) + ' / ' + ds.queue.length;
+
+        document.getElementById('drill-stage').innerHTML =
+          '<div id="blitz-card" class="blitz-card">' +
+            '<div class="blitz-noun">' + escapeHtml(item.word) + '</div>' +
+            (item.plural ? '<div class="blitz-plural">(' + escapeHtml(item.plural) + ')</div>' : '') +
+            '<div id="blitz-feedback" class="blitz-feedback"></div>' +
+          '</div>';
+
+        document.getElementById('drill-dock').innerHTML =
+          '<div class="article-dock-grid">' +
+            '<button type="button" class="article-blitz-btn btn-der" data-blitz-choice="der">der<small>1 · Maskulin</small></button>' +
+            '<button type="button" class="article-blitz-btn btn-die" data-blitz-choice="die">die<small>2 · Feminin</small></button>' +
+            '<button type="button" class="article-blitz-btn btn-das" data-blitz-choice="das">das<small>3 · Neutrum</small></button>' +
+          '</div>';
+
+        document.querySelectorAll('[data-blitz-choice]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            handleArticleDrillAnswer(btn.dataset.blitzChoice);
+          });
+        });
+
+        startDrillCountdown();
+      }
+
+      function handleArticleDrillAnswer(choice) {
+        const ds = drillState;
+        if (!ds || ds.locked || ds.finished) return;
+        ds.locked = true;
+        if (drillTimerId) {
+          clearInterval(drillTimerId);
+          drillTimerId = null;
+        }
+
+        const item = ds.queue[ds.index];
+        const isHit = choice === item.article;
+        ds.totalAnswered += 1;
+
+        const card = document.getElementById('blitz-card');
+        const fb = document.getElementById('blitz-feedback');
+        document.querySelectorAll('[data-blitz-choice]').forEach(function (b) { b.disabled = true; });
+
+        if (isHit) {
+          ds.correct += 1;
+          ds.streak += 1;
+          if (ds.streak > ds.maxStreak) ds.maxStreak = ds.streak;
+          state.stats = state.stats || { bestArticleStreak: 0 };
+          if (ds.streak > state.stats.bestArticleStreak) {
+            state.stats.bestArticleStreak = ds.streak;
+            persistState();
+          }
+          SoundFX.playQuizFeedback('exact', state.settings.soundEffects !== false);
+          if (card) card.classList.add('hit');
+          if (fb) {
+            fb.classList.add('hit');
+            fb.textContent = '✓ ' + item.article + ' ' + item.word + (item.meaningEn ? ' · ' + item.meaningEn : '');
+          }
+        } else {
+          ds.streak = 0;
+          if (!ds.missed.some(function (m) { return m.id === item.id; })) {
+            ds.missed.push(item);
+          }
+          SoundFX.playQuizFeedback('wrong', state.settings.soundEffects !== false);
+          if (card) card.classList.add('miss');
+          if (fb) {
+            fb.classList.add('miss');
+            const prefix = choice === null ? 'Time up! ' : '✗ ';
+            fb.textContent = prefix + item.article + ' ' + item.word + (item.meaningEn ? ' · ' + item.meaningEn : '');
+          }
+        }
+
+        const best = Math.max(0, Number(state.stats && state.stats.bestArticleStreak) || 0);
+        document.getElementById('drill-streak-pill').textContent = '🔥 ' + ds.streak;
+        document.getElementById('drill-best-pill').textContent = 'Best ' + best;
+
+        drillAdvanceTimerId = setTimeout(function () {
+          if (!drillState) return;
+          drillState.index += 1;
+          drillState.locked = false;
+          if (drillState.index >= drillState.queue.length) {
+            drillState.finished = true;
+          }
+          renderArticleDrillCard();
+        }, isHit ? 480 : 1050);
+      }
+
+      function renderArticleDrillRecap() {
+        const ds = drillState;
+        stopDrillTimers();
+        document.getElementById('drill-timer-track').classList.add('hidden');
+        document.getElementById('drill-counter-label').textContent = 'Done';
+        const acc = ds.totalAnswered > 0 ? Math.round((ds.correct / ds.totalAnswered) * 100) : 0;
+        const missedHtml = ds.missed.length > 0
+          ? '<div class="missed-list">' + ds.missed.map(function (m) {
+              return '<div class="missed-row">' +
+                '<div>' + renderArticleBadgeHtml(m.article) + ' <span>' + escapeHtml(m.word) + '</span>' +
+                  (m.meaningEn ? '<span style="color:var(--ink-muted);font-weight:500;"> · ' + escapeHtml(m.meaningEn) + '</span>' : '') +
+                '</div>' +
+                '<button type="button" class="icon-audio-btn" data-missed-speak="' + escapeHtml(m.article + ' ' + m.word) + '">🔊</button>' +
+              '</div>';
+            }).join('') + '</div>'
+          : '<div style="margin-top:12px;color:var(--success);font-weight:700;">Perfect round! · Perfekt!</div>';
+
+        document.getElementById('drill-stage').innerHTML =
+          '<div class="summary-card">' +
+            '<div class="summary-icon" aria-hidden="true">⚡</div>' +
+            '<h2 style="margin:0;font-size:23px;font-weight:800;">Blitz Complete!</h2>' +
+            '<p style="margin:4px 0 16px;color:var(--ink-secondary);font-size:13.5px;">der / die / das muscle memory</p>' +
+            '<div class="stats-grid" style="margin-bottom:0;">' +
+              '<div class="stat-tile" style="background:var(--surface-subtle);">' +
+                '<div class="stat-value tabular">' + acc + '%</div>' +
+                '<div class="stat-label">Accuracy<br>Trefferquote</div>' +
+              '</div>' +
+              '<div class="stat-tile" style="background:var(--surface-subtle);">' +
+                '<div class="stat-value due tabular">' + ds.maxStreak + '</div>' +
+                '<div class="stat-label">Max Streak<br>Serie</div>' +
+              '</div>' +
+              '<div class="stat-tile" style="background:var(--surface-subtle);">' +
+                '<div class="stat-value mastered tabular">' + (state.stats ? state.stats.bestArticleStreak : 0) + '</div>' +
+                '<div class="stat-label">Best Ever<br>Rekord</div>' +
+              '</div>' +
+            '</div>' +
+            missedHtml +
+          '</div>';
+
+        document.getElementById('drill-stage').querySelectorAll('[data-missed-speak]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            TTS.unlock();
+            TTS.speak(btn.dataset.missedSpeak, 1.0, state.settings.preferredVoiceURI, btn);
+          });
+        });
+
+        document.getElementById('drill-dock').innerHTML =
+          (ds.missed.length > 0
+            ? '<button id="btn-drill-missed" type="button" class="btn btn-outline btn-block">Drill Missed (' + ds.missed.length + ') · Fehler üben</button>'
+            : '') +
+          '<button id="btn-drill-again" type="button" class="btn btn-primary btn-block">Play Again · Nochmal</button>' +
+          '<button id="btn-drill-back" type="button" class="btn btn-secondary btn-block btn-sm">Back to Üben</button>';
+
+        const missedBtn = document.getElementById('btn-drill-missed');
+        if (missedBtn) missedBtn.addEventListener('click', function () { startArticleDrill(ds.missed.slice()); });
+        document.getElementById('btn-drill-again').addEventListener('click', function () { startArticleDrill(); });
+        document.getElementById('btn-drill-back').addEventListener('click', function () { drillState = null; showTab('train'); });
+      }
+
+      /* =========================================================
          13. REVIEW / WIEDERHOLEN VIEW
          ========================================================= */
+      function syncCrossMixSelection() {
+        const validIds = new Set(chapters.map(function (c) { return c.id; }));
+        if (!crossMixInitialized) {
+          crossMixSelectedChapterIds = new Set(chapters.map(function (c) { return c.id; }));
+          crossMixInitialized = true;
+        } else {
+          Array.from(crossMixSelectedChapterIds).forEach(function (id) {
+            if (!validIds.has(id)) crossMixSelectedChapterIds.delete(id);
+          });
+        }
+      }
+
+      function renderCrossMixCard() {
+        syncCrossMixSelection();
+        const listEl = document.getElementById('cross-mix-chapter-list');
+        if (!listEl) return;
+
+        listEl.innerHTML = chapters.map(function (ch) {
+          const checked = crossMixSelectedChapterIds.has(ch.id);
+          return (
+            '<label class="chapter-check-chip' + (checked ? ' checked' : '') + '">' +
+              '<input type="checkbox" data-mix-ch="' + escapeHtml(ch.id) + '"' + (checked ? ' checked' : '') + '>' +
+              '<span>Ch ' + escapeHtml(ch.number) + '</span>' +
+            '</label>'
+          );
+        }).join('');
+
+        listEl.querySelectorAll('[data-mix-ch]').forEach(function (inp) {
+          inp.addEventListener('change', function () {
+            if (inp.checked) crossMixSelectedChapterIds.add(inp.dataset.mixCh);
+            else crossMixSelectedChapterIds.delete(inp.dataset.mixCh);
+            inp.closest('.chapter-check-chip').classList.toggle('checked', inp.checked);
+            updateCrossMixCTA();
+          });
+        });
+
+        document.querySelectorAll('#cross-mix-type-pills button').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.mixType === crossMixSubMode);
+        });
+
+        const hideCb = document.getElementById('cross-mix-hide-chapter');
+        if (hideCb) hideCb.checked = crossMixHideChapter;
+        updateCrossMixCTA();
+      }
+
+      function updateCrossMixCTA() {
+        const btn = document.getElementById('btn-start-cross-mix');
+        if (!btn) return;
+        const count = crossMixSelectedChapterIds.size;
+        if (count === 0) {
+          btn.disabled = true;
+          btn.textContent = 'Select at least 1 chapter';
+        } else {
+          btn.disabled = false;
+          btn.textContent = 'Start Cross-Chapter Mix (' + count + ' ch) · 混刷开始';
+        }
+      }
+
       function renderReviewView() {
         const now = Date.now();
         const global = computeGlobalStats(chapters, state, now);
@@ -5013,6 +6598,7 @@
         document.getElementById('review-hard-count').textContent = String(global.hardCount);
         document.getElementById('review-due-launch').disabled = global.dueVocab === 0;
         document.getElementById('review-hard-launch').disabled = global.hardCount === 0;
+        renderCrossMixCard();
 
         document.querySelectorAll('#review-filters .filter-pill').forEach(function (btn) {
           btn.classList.toggle('active', btn.dataset.filter === reviewFilter);
@@ -5084,10 +6670,13 @@
          14. STUDY SESSION ENGINE & TIMER LIFECYCLE
          ========================================================= */
       function startNewSession(chapterId, mode, durationMinutes, options) {
+        const opts = options || {};
         const now = Date.now();
         const queue = buildSessionQueue({
           chapters: chapters,
           chapterId: chapterId,
+          chapterIds: opts.chapterIds,
+          subMode: opts.subMode,
           mode: mode,
           state: state,
           now: now
@@ -5098,11 +6687,11 @@
           return;
         }
 
-        if (!(options && options.forceReplace) && hasInProgressSession()) {
+        if (!opts.forceReplace && hasInProgressSession()) {
           const sess = state.activeSession;
           const summaryBoxHtml =
             '<div class="inline-notice info" style="margin-bottom:14px;">' +
-              '<strong>Current · Aktuell:</strong> ' + escapeHtml(getChapterDisplayName(sess.chapterId, sess.mode)) +
+              '<strong>Current · Aktuell:</strong> ' + escapeHtml(getChapterDisplayName(sess.chapterId, sess.mode, sess)) +
               '<div class="tabular" style="margin-top:3px;font-size:12px;">' +
                 escapeHtml(formatSessionSummaryMeta(sess)) +
               '</div>' +
@@ -5115,13 +6704,14 @@
             confirmLabel: 'Start New · Neu starten',
             danger: true,
             onConfirm: function () {
-              startNewSession(chapterId, mode, durationMinutes, { forceReplace: true });
+              startNewSession(chapterId, mode, durationMinutes, Object.assign({}, opts, { forceReplace: true }));
             }
           });
           return;
         }
 
         TTS.unlock();
+        lastAutoSpokenCardKey = null;
 
         const mins = Number(durationMinutes);
         const untimed = mins === 0;
@@ -5129,6 +6719,9 @@
 
         state.activeSession = {
           chapterId: chapterId || null,
+          chapterIds: Array.isArray(opts.chapterIds) ? opts.chapterIds.slice() : null,
+          subMode: opts.subMode || null,
+          hideChapterLabel: Boolean(opts.hideChapterLabel),
           mode: mode || 'mixed',
           queue: queue,
           currentIndex: 0,
@@ -5296,6 +6889,7 @@
 
       function saveAndExitSession() {
         TTS.stop();
+        Shadowing.cleanup();
         stopTimerLoop();
         if (state.activeSession && !sessionFinishedSummary) {
           state.activeSession.paused = true;
@@ -5312,6 +6906,8 @@
         const sess = state.activeSession;
         if (!sess) return;
         TTS.stop();
+        Shadowing.cleanup();
+        lastAutoSpokenCardKey = null;
         sess.currentIndex += 1;
         sess.stats = sess.stats || { completed: 0, newlyMastered: 0, exerciseTotal: 0, exerciseCorrect: 0, elapsedSeconds: 0 };
         sess.stats.completed += 1;
@@ -5320,7 +6916,7 @@
 
         if (sess.currentIndex >= sess.queue.length) {
           sessionFinishedSummary = {
-            chapterLabel: getChapterDisplayName(sess.chapterId, sess.mode),
+            chapterLabel: getChapterDisplayName(sess.chapterId, sess.mode, sess),
             modeLabel: modeDisplayLabel(sess.mode),
             stats: deepClone(sess.stats),
             untimed: sess.untimed
@@ -5393,7 +6989,7 @@
         const pct = total > 0 ? Math.round((idx / total) * 100) : 0;
         const entry = sess.queue[idx];
 
-        document.getElementById('session-chapter-label').textContent = getChapterDisplayName(entry.chapterId || sess.chapterId, sess.mode);
+        document.getElementById('session-chapter-label').textContent = getChapterDisplayName(entry.chapterId || sess.chapterId, sess.mode, sess);
         document.getElementById('session-counter-label').textContent = (idx + 1) + ' / ' + total;
         document.getElementById('session-progress-fill').style.width = pct + '%';
         updateTimerUIOnly();
@@ -5438,6 +7034,8 @@
         if (vocab.partOfSpeech) posBits.push(vocab.partOfSpeech);
         if (vocab.plural) posBits.push(vocab.plural);
 
+        const isAudioFirstBlind = Boolean(state.settings.audioFirstMode) && !cardFlipped;
+
         let backHtml = '';
         if (cardFlipped) {
           backHtml =
@@ -5451,35 +7049,64 @@
                   '<button type="button" class="audio-btn" id="fc-ex-audio-1">🔊 Example 1.0x</button>' +
                   '<button type="button" class="audio-btn" id="fc-ex-audio-07">🐢 0.7x</button>' +
                 '</div>' +
+                '<div id="fc-shadow-slot"></div>' +
               '</div>'
             ) : '') +
             (vocab.note ? '<div class="fc-note-box"><strong>Note:</strong> ' + escapeHtml(vocab.note) + '</div>' : '');
         }
 
+        const centerHtml = isAudioFirstBlind
+          ? (
+              '<div class="fc-center" style="padding:26px 4px;">' +
+                '<div class="audio-first-icon" aria-hidden="true">🎧</div>' +
+                '<div style="font-size:19px;font-weight:800;color:var(--ink);">Listen &amp; recall</div>' +
+                '<div class="fc-subinfo">Hear verb endings (-e / -st / -t) &amp; vowels before revealing</div>' +
+                '<div class="audio-row" style="margin-top:10px;">' +
+                  '<button type="button" class="audio-btn" id="fc-audio-1">🔊 Listen 1.0x</button>' +
+                  '<button type="button" class="audio-btn" id="fc-audio-07">🐢 Slow 0.7x</button>' +
+                '</div>' +
+              '</div>'
+            )
+          : (
+              '<div class="fc-center" style="' + (cardFlipped ? 'padding:16px 4px 6px;' : '') + '">' +
+                '<div class="fc-word-line">' +
+                  '<span class="fc-article-word">' +
+                    renderArticleBadgeHtml(vocab.article) +
+                    '<span>' + escapeHtml(vocab.word) + '</span>' +
+                  '</span>' +
+                '</div>' +
+                (posBits.length > 0 ? '<div class="fc-subinfo">' + escapeHtml(posBits.join(' · ')) + '</div>' : '') +
+                '<div class="audio-row" style="margin-top:8px;">' +
+                  '<button type="button" class="audio-btn" id="fc-audio-1">🔊 1.0x</button>' +
+                  '<button type="button" class="audio-btn" id="fc-audio-07">🐢 0.7x</button>' +
+                '</div>' +
+              '</div>'
+            );
+
         stage.innerHTML =
           '<div id="flashcard-body" class="flashcard' + (cardFlipped ? '' : ' front-tap') + '">' +
             '<div class="fc-top-row">' +
               renderMasteryDotsHtml(rec.masteryCount) +
-              (recheckLabel
-                ? '<span class="recheck-badge">' + escapeHtml(recheckLabel) + '</span>'
-                : (vocab.partOfSpeech ? '<span class="pos-badge">' + escapeHtml(vocab.partOfSpeech) + '</span>' : '')) +
-            '</div>' +
-            '<div class="fc-center" style="' + (cardFlipped ? 'padding:16px 4px 6px;' : '') + '">' +
-              '<div class="fc-word-line">' +
-                '<span class="fc-article-word">' +
-                  renderArticleBadgeHtml(vocab.article) +
-                  '<span>' + escapeHtml(vocab.word) + '</span>' +
-                '</span>' +
-              '</div>' +
-              (posBits.length > 0 ? '<div class="fc-subinfo">' + escapeHtml(posBits.join(' · ')) + '</div>' : '') +
-              '<div class="audio-row" style="margin-top:8px;">' +
-                '<button type="button" class="audio-btn" id="fc-audio-1">🔊 1.0x</button>' +
-                '<button type="button" class="audio-btn" id="fc-audio-07">🐢 0.7x</button>' +
+              '<div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" id="fc-audio-first-toggle" class="audio-first-pill' + (state.settings.audioFirstMode ? ' active' : '') + '" aria-pressed="' + String(Boolean(state.settings.audioFirstMode)) + '">🎧 Audio-First</button>' +
+                (recheckLabel ? '<span class="recheck-badge">' + escapeHtml(recheckLabel) + '</span>' : '') +
               '</div>' +
             '</div>' +
+            centerHtml +
             backHtml +
-            (!cardFlipped ? '<div class="fc-hint-tap">Tap card or Show Answer · Tippen für Lösung</div>' : '') +
+            (!cardFlipped ? '<div class="fc-hint-tap">' + (isAudioFirstBlind ? 'Tap card or Show Answer to check spelling · Tippen zum Aufdecken' : 'Tap card or Show Answer · Tippen für Lösung') + '</div>' : '') +
           '</div>';
+
+        const afToggleBtn = document.getElementById('fc-audio-first-toggle');
+        if (afToggleBtn) {
+          afToggleBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            state.settings.audioFirstMode = !state.settings.audioFirstMode;
+            lastAutoSpokenCardKey = null;
+            persistState();
+            renderFlashcardExercise(entry, vocab);
+          });
+        }
 
         document.getElementById('fc-audio-1').addEventListener('click', function (e) {
           e.stopPropagation();
@@ -5492,6 +7119,16 @@
           TTS.speak(wordSpeech, 0.7, state.settings.preferredVoiceURI, e.currentTarget);
         });
 
+        const cardKey = (state.activeSession ? state.activeSession.currentIndex : 0) + ':' + vocab.id;
+        if (isAudioFirstBlind && lastAutoSpokenCardKey !== cardKey) {
+          lastAutoSpokenCardKey = cardKey;
+          setTimeout(function () {
+            if (!cardFlipped && state.settings.audioFirstMode) {
+              TTS.speak(wordSpeech, state.settings.ttsRate, state.settings.preferredVoiceURI, document.getElementById('fc-audio-1'));
+            }
+          }, 120);
+        }
+
         if (cardFlipped) {
           const ex1 = document.getElementById('fc-ex-audio-1');
           const ex07 = document.getElementById('fc-ex-audio-07');
@@ -5503,6 +7140,9 @@
             TTS.unlock();
             TTS.speak(vocab.exampleDe, 0.7, state.settings.preferredVoiceURI, e.currentTarget);
           });
+          if (vocab.exampleDe) {
+            mountShadowingControl(document.getElementById('fc-shadow-slot'), vocab.exampleDe, 'fc_' + vocab.id, false);
+          }
 
           const labels = predictRatingLabels(rec, entry.reinsertReason);
           dock.innerHTML =
@@ -5639,10 +7279,11 @@
             '<div class="feedback-panel ' + panelCls + '">' +
               '<div class="feedback-title">' + escapeHtml(titleText) + '</div>' +
               '<div class="feedback-sentence">' + escapeHtml(fullSentence) + '</div>' +
-              '<div class="audio-row" style="margin-bottom:8px;">' +
+              '<div class="audio-row" style="margin-bottom:6px;">' +
                 '<button type="button" class="audio-btn" id="cloze-audio-1">🔊 Full 1.0x</button>' +
                 '<button type="button" class="audio-btn" id="cloze-audio-07">🐢 0.7x</button>' +
               '</div>' +
+              '<div id="cloze-shadow-slot"></div>' +
               (item.explanationEn ? '<div class="feedback-exp"><strong>EN:</strong> ' + escapeHtml(item.explanationEn) + '</div>' : '') +
               (item.explanationDe ? '<div class="feedback-exp"><strong>DE:</strong> ' + escapeHtml(item.explanationDe) + '</div>' : '') +
             '</div>';
@@ -5738,6 +7379,7 @@
             TTS.unlock();
             TTS.speak(fullSentence, 0.7, state.settings.preferredVoiceURI, e.currentTarget);
           });
+          mountShadowingControl(document.getElementById('cloze-shadow-slot'), fullSentence, 'cl_' + item.id, false);
 
           dock.innerHTML = '<button id="btn-next-item" type="button" class="btn btn-primary btn-block" style="min-height:52px;">Next · Weiter →</button>';
           document.getElementById('btn-next-item').addEventListener('click', advanceToNextQueueItem);
@@ -6183,14 +7825,20 @@
         });
 
         state.customChapters = Array.from(customMap.values());
+        val.chapters.forEach(function (incoming) {
+          if (crossMixInitialized) crossMixSelectedChapterIds.add(incoming.id);
+        });
         rebuildChapterCache();
         persistState();
         renderDataView();
 
+        const newNouns = getArticleDrillNouns(val.chapters).length;
+        const newSentences = getShadowingSentences(val.chapters).length;
         resultEl.innerHTML =
           '<div class="inline-notice success">' +
             '<strong>Import successful!</strong> ' +
-            added + ' added, ' + updated + ' updated. Existing SRS &amp; exercise records preserved.' +
+            added + ' added, ' + updated + ' updated. Ready for drills: ' +
+            newNouns + ' article nouns · ' + newSentences + ' shadowing sentences. Existing SRS &amp; exercise records preserved.' +
           '</div>';
         showToast('Imported ' + val.chapters.length + ' chapter(s)', 'success');
         return true;
@@ -6233,7 +7881,8 @@
               srs: pendingRestoreBackup.srs,
               exerciseProgress: pendingRestoreBackup.exerciseProgress,
               activeSession: pendingRestoreBackup.activeSession,
-              customChapters: pendingRestoreBackup.customChapters
+              customChapters: pendingRestoreBackup.customChapters,
+              stats: pendingRestoreBackup.stats || { bestArticleStreak: 0 }
             };
             pendingRestoreBackup = null;
             rebuildChapterCache();
@@ -6262,7 +7911,110 @@
           startNewSession(null, 'due-all', state.settings.defaultSessionMinutes);
         });
 
-        // Review launchers & filters
+        // Train / Üben tab bindings
+        document.getElementById('blitz-chapter-select').addEventListener('change', function (e) {
+          blitzChapterScope = e.target.value;
+          const cnt = getArticleDrillNouns(chapters, blitzChapterScope === 'all' ? null : [blitzChapterScope]).length;
+          document.getElementById('btn-start-article-blitz').disabled = cnt === 0;
+        });
+        document.querySelectorAll('#blitz-speed-pills button').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.settings.articleBlitzSeconds = Number(btn.dataset.blitzSec);
+            persistState();
+            document.querySelectorAll('#blitz-speed-pills button').forEach(function (b) {
+              b.classList.toggle('active', b === btn);
+            });
+          });
+        });
+        document.getElementById('btn-start-article-blitz').addEventListener('click', function () {
+          startArticleDrill();
+        });
+        document.getElementById('drill-exit-btn').addEventListener('click', function () {
+          stopDrillTimers();
+          drillState = null;
+          showTab('train');
+        });
+        document.querySelectorAll('#train-audio-first-toggle button').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.settings.audioFirstMode = btn.dataset.audioFirst === 'on';
+            persistState();
+            renderTrainView();
+          });
+        });
+        document.getElementById('audio-first-chapter-select').addEventListener('change', function (e) {
+          audioFirstChapterScope = e.target.value;
+        });
+        document.getElementById('btn-start-audio-first').addEventListener('click', function () {
+          state.settings.audioFirstMode = true;
+          persistState();
+          if (audioFirstChapterScope === 'all') {
+            startNewSession(null, 'cross-mix', state.settings.defaultSessionMinutes, {
+              chapterIds: chapters.map(function (c) { return c.id; }),
+              subMode: 'vocab',
+              hideChapterLabel: false
+            });
+          } else {
+            startNewSession(audioFirstChapterScope, 'vocab', state.settings.defaultSessionMinutes);
+          }
+        });
+        document.getElementById('shadow-chapter-select').addEventListener('change', function (e) {
+          Shadowing.cleanup();
+          shadowChapterScope = e.target.value;
+          rebuildShadowPool();
+          renderShadowLabCard();
+        });
+        document.getElementById('btn-shadow-shuffle').addEventListener('click', function () {
+          Shadowing.cleanup();
+          if (shadowPoolOrder.length > 1) {
+            shadowPoolOrder = shuffleArray(shadowPoolOrder);
+            shadowSentenceIndex = 0;
+          }
+          renderShadowLabCard();
+        });
+        document.getElementById('btn-shadow-next').addEventListener('click', function () {
+          Shadowing.cleanup();
+          shadowSentenceIndex += 1;
+          renderShadowLabCard();
+        });
+
+        // Keyboard shortcuts 1/2/3 during Speed Article Drill
+        document.addEventListener('keydown', function (e) {
+          if (!document.getElementById('view-drill').classList.contains('active')) return;
+          if (!drillState || drillState.locked || drillState.finished) return;
+          if (e.key === '1') handleArticleDrillAnswer('der');
+          else if (e.key === '2') handleArticleDrillAnswer('die');
+          else if (e.key === '3') handleArticleDrillAnswer('das');
+        });
+
+        // Review launchers, Cross-Chapter Mix & filters
+        document.getElementById('btn-mix-select-all').addEventListener('click', function () {
+          crossMixSelectedChapterIds = new Set(chapters.map(function (c) { return c.id; }));
+          renderCrossMixCard();
+        });
+        document.getElementById('btn-mix-select-none').addEventListener('click', function () {
+          crossMixSelectedChapterIds.clear();
+          renderCrossMixCard();
+        });
+        document.querySelectorAll('#cross-mix-type-pills button').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            crossMixSubMode = btn.dataset.mixType;
+            document.querySelectorAll('#cross-mix-type-pills button').forEach(function (b) {
+              b.classList.toggle('active', b === btn);
+            });
+          });
+        });
+        document.getElementById('cross-mix-hide-chapter').addEventListener('change', function (e) {
+          crossMixHideChapter = Boolean(e.target.checked);
+        });
+        document.getElementById('btn-start-cross-mix').addEventListener('click', function () {
+          const ids = Array.from(crossMixSelectedChapterIds);
+          if (ids.length === 0) return;
+          startNewSession(null, 'cross-mix', state.settings.defaultSessionMinutes, {
+            chapterIds: ids,
+            subMode: crossMixSubMode,
+            hideChapterLabel: crossMixHideChapter
+          });
+        });
         document.getElementById('review-due-launch').addEventListener('click', function () {
           startNewSession(null, 'due-all', state.settings.defaultSessionMinutes);
         });
@@ -6313,6 +8065,8 @@
         });
 
         window.addEventListener('pagehide', function () {
+          stopDrillTimers();
+          Shadowing.cleanup();
           if (state.activeSession && !sessionFinishedSummary) {
             state.activeSession.updatedAt = Date.now();
             persistState();
@@ -6510,6 +8264,7 @@
         SessionEngine: SessionEngine,
         TTS: TTS,
         SoundFX: SoundFX,
+        Shadowing: Shadowing,
         applyTheme: applyTheme,
         mergeChapters: mergeChapters,
         computeChapterStats: computeChapterStats,
