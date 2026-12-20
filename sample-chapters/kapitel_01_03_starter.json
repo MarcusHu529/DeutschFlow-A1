@@ -261,6 +261,7 @@
             "kommen"
           ],
           "correctIndex": 1,
+          "fullSentenceDe": "Woher kommst du?",
           "explanationEn": "Second-person singular (\"du\") takes the ending \"-st\": du kommst.",
           "explanationDe": "In der 2. Person Singular (\"du\") bekommt das Verb die Endung \"-st\": du kommst."
         },
@@ -277,6 +278,7 @@
             "Wer"
           ],
           "correctIndex": 2,
+          "fullSentenceDe": "Wie heißt du?",
           "explanationEn": "German uses \"Wie heißt du?\" (literally \"How are you called?\").",
           "explanationDe": "Nach dem Namen fragt man auf Deutsch mit \"Wie\": Wie heißt du?"
         },
@@ -296,6 +298,7 @@
             "sind"
           ],
           "correctIndex": 3,
+          "fullSentenceDe": "Wir sind aus Österreich.",
           "explanationEn": "\"sein\" is irregular: ich bin, du bist, er/sie ist, wir sind, ihr seid, sie/Sie sind.",
           "explanationDe": "\"sein\" ist unregelmäßig: ich bin, du bist, er/sie ist, wir sind."
         },
@@ -315,6 +318,7 @@
             "heißst"
           ],
           "correctIndex": 1,
+          "fullSentenceDe": "Er heißt Markus.",
           "explanationEn": "Third-person singular (\"er\") takes \"-t\": er heißt.",
           "explanationDe": "In der 3. Person Singular (\"er\") endet das Verb auf \"-t\": er heißt."
         },
@@ -473,7 +477,7 @@
           "id": "ch02_v10",
           "article": "",
           "word": "bestellen",
-          "plural": "ich bestelle, du bestellst",
+          "plural": "ich bestelle, du bestellst, er bestellt",
           "partOfSpeech": "Verb",
           "meaningEn": "to order",
           "exampleDe": "Wir möchten jetzt bestellen.",
@@ -484,7 +488,7 @@
           "id": "ch02_v11",
           "article": "",
           "word": "bezahlen",
-          "plural": "ich bezahle, du bezahlst",
+          "plural": "ich bezahle, du bezahlst, er bezahlt",
           "partOfSpeech": "Verb",
           "meaningEn": "to pay",
           "exampleDe": "Kann ich mit Karte bezahlen?",
@@ -495,7 +499,7 @@
           "id": "ch02_v12",
           "article": "",
           "word": "lecker",
-          "plural": "Adjektiv",
+          "plural": "",
           "partOfSpeech": "Adjektiv",
           "meaningEn": "delicious",
           "exampleDe": "Der Kuchen ist sehr lecker!",
@@ -621,6 +625,7 @@
             "einem"
           ],
           "correctIndex": 2,
+          "fullSentenceDe": "Ich suche einen Tisch für zwei Personen.",
           "explanationEn": "Masculine nouns change from \"der / ein\" to \"den / einen\" in the accusative case.",
           "explanationDe": "Maskuline Nomen stehen nach \"suchen\" im Akkusativ: einen Tisch."
         },
@@ -637,6 +642,7 @@
             "nicht"
           ],
           "correctIndex": 1,
+          "fullSentenceDe": "Ich trinke keine Milch.",
           "explanationEn": "Nouns without an article are negated with \"kein-\". Feminine \"die Milch\" → \"keine Milch\".",
           "explanationDe": "Nomen ohne Artikel verneint man mit \"kein-\". Feminin \"die Milch\" → \"keine Milch\"."
         },
@@ -656,6 +662,7 @@
             "möchtet"
           ],
           "correctIndex": 0,
+          "fullSentenceDe": "Ich möchte ein Stück Kuchen.",
           "explanationEn": "With \"ich\" and \"er/sie/es\", \"möchten\" takes the ending \"-e\": ich möchte.",
           "explanationDe": "Bei \"ich\" und \"er/sie/es\" lautet die Form \"möchte\"."
         },
@@ -675,6 +682,7 @@
             "Habt"
           ],
           "correctIndex": 1,
+          "fullSentenceDe": "Hast du noch Zucker?",
           "explanationEn": "\"haben\" drops the \"b\" for du/er: du hast, er hat. Capitalized at the start of a question: Hast.",
           "explanationDe": "\"haben\" verliert das \"b\": du hast, er hat. Am Satzanfang groß: Hast."
         },
@@ -815,7 +823,7 @@
           "id": "ch03_v08",
           "article": "",
           "word": "aufstehen",
-          "plural": "ich stehe ... auf",
+          "plural": "ich stehe ... auf, du stehst ... auf, er steht ... auf",
           "partOfSpeech": "Trennbares Verb",
           "meaningEn": "to get up",
           "exampleDe": "Ich stehe jeden Tag um sieben Uhr auf.",
@@ -826,7 +834,7 @@
           "id": "ch03_v09",
           "article": "",
           "word": "anfangen",
-          "plural": "du fängst ... an, er fängt ... an",
+          "plural": "ich fange ... an, du fängst ... an, er fängt ... an",
           "partOfSpeech": "Trennbares Verb",
           "meaningEn": "to begin / start",
           "exampleDe": "Der Kurs fängt am Montag an.",
@@ -859,8 +867,8 @@
           "id": "ch03_v12",
           "article": "",
           "word": "pünktlich",
-          "plural": "Adjektiv / Adverb",
-          "partOfSpeech": "Adjektiv",
+          "plural": "",
+          "partOfSpeech": "Adjektiv / Adverb",
           "meaningEn": "punctual / on time",
           "exampleDe": "Bitte komm pünktlich zum Termin!",
           "exampleEn": "Please come on time to the appointment!",
@@ -985,6 +993,7 @@
             "am / im"
           ],
           "correctIndex": 1,
+          "fullSentenceDe": "Wir treffen uns am Samstag um 14 Uhr.",
           "explanationEn": "Days take \"am\" (am Samstag), clock times take \"um\" (um 14 Uhr).",
           "explanationDe": "Wochentage → \"am\" (am Samstag); Uhrzeiten → \"um\" (um 14 Uhr)."
         },
@@ -1001,6 +1010,7 @@
             "an ... fängt"
           ],
           "correctIndex": 1,
+          "fullSentenceDe": "Der Unterricht fängt um 8:30 Uhr an.",
           "explanationEn": "\"anfangen\" is separable AND changes vowel a → ä: der Unterricht fängt ... an.",
           "explanationDe": "\"anfangen\" ist trennbar und hat Vokalwechsel a → ä: fängt ... an."
         },
@@ -1020,6 +1030,7 @@
             "arbeite"
           ],
           "correctIndex": 1,
+          "fullSentenceDe": "Wo arbeitest du jetzt?",
           "explanationEn": "Verb stems ending in -t or -d insert \"-e-\" before \"-st\" and \"-t\": du arbeitest.",
           "explanationDe": "Bei Stämmen auf -t oder -d schiebt man ein \"-e-\" ein: du arbeitest."
         },
@@ -1039,6 +1050,7 @@
             "müssen"
           ],
           "correctIndex": 0,
+          "fullSentenceDe": "Er muss heute pünktlich sein.",
           "explanationEn": "For modal verbs, \"ich\" and \"er/sie/es\" are always identical: er muss.",
           "explanationDe": "Bei Modalverben sind \"ich\" und \"er/sie/es\" gleich: er muss."
         },

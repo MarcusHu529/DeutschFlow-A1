@@ -142,6 +142,23 @@ def _build_cloze_item(ch_prefix: str, idx: int, fields: Dict[str, str]) -> Dict[
     }
 
 
+def _derive_grammar_full_sentence(question_de: str, fill: str) -> str:
+    if not question_de or not fill or "___" not in question_de:
+        return ""
+    blank_count = question_de.count("___")
+    if blank_count == 1:
+        out = question_de.replace("___", fill, 1).strip()
+        return "" if "___" in out else out
+    parts = [p.strip() for p in re.split(r"\s*(?:/|\.\.\.|…)\s*", fill) if p.strip()]
+    if len(parts) != blank_count:
+        return ""
+    out = question_de
+    for part in parts:
+        out = out.replace("___", part, 1)
+    out = out.strip()
+    return "" if "___" in out else out
+
+
 def _build_grammar_item(ch_prefix: str, idx: int, fields: Dict[str, str]) -> Dict[str, Any]:
     g_type = fields.get("type", "").lower()
     if g_type not in ALLOWED_GRAMMAR_TYPES:
@@ -168,8 +185,10 @@ def _build_grammar_item(ch_prefix: str, idx: int, fields: Dict[str, str]) -> Dic
         item["correctIndex"] = correct
         if fields.get("full"):
             item["fullSentenceDe"] = fields["full"]
-        elif "___" in item["questionDe"]:
-            item["fullSentenceDe"] = item["questionDe"].replace("___", options[correct], 1)
+        else:
+            derived = _derive_grammar_full_sentence(item["questionDe"], options[correct])
+            if derived:
+                item["fullSentenceDe"] = derived
     elif g_type == "conjugation":
         item["infinitive"] = fields.get("infinitive", "")
         item["subject"] = fields.get("subject", "")
@@ -186,12 +205,13 @@ def _build_grammar_item(ch_prefix: str, idx: int, fields: Dict[str, str]) -> Dic
             raise ValueError(f"{ch_prefix} grammar #{idx}: conjugation requires 'answer' or 'options'.")
         if fields.get("full"):
             item["fullSentenceDe"] = fields["full"]
-        elif "___" in item["questionDe"]:
+        else:
             fill = item.get("answer") or (
                 item["options"][item["correctIndex"]] if "options" in item else ""
             )
-            if fill:
-                item["fullSentenceDe"] = item["questionDe"].replace("___", fill, 1)
+            derived = _derive_grammar_full_sentence(item["questionDe"], fill)
+            if derived:
+                item["fullSentenceDe"] = derived
     elif g_type == "reorder":
         tokens = split_pipe(fields.get("tokens", ""))
         order = split_pipe(fields.get("order", ""))
@@ -288,6 +308,11 @@ def parse_markdown(md_text: str, source_note: str = "") -> List[Dict[str, Any]]:
             if article:
                 article = re.sub(r"\s+", " ", article)
             word = vm.group(2).strip()
+            prefix_article = "die" if article == "die (Pl.)" else article
+            if prefix_article in ("der", "die", "das"):
+                word = re.sub(
+                    rf"^{re.escape(prefix_article)}\s+", "", word, flags=re.IGNORECASE
+                ).strip()
             plural_or_forms = (vm.group(3) or "").strip()
             meaning_en = vm.group(4).strip()
             tail = split_pipe(vm.group(5)) if vm.group(5) else []

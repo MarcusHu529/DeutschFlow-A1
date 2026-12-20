@@ -3015,19 +3015,33 @@
       });
 
       const OBSIDIAN_PROMPT_TEMPLATE = [
-        'Convert the German A1 textbook chapter and my Obsidian notes below into pure JSON matching DeutschFlow A1 Schema 1.0.',
+        'Convert the German A1 textbook chapter and my Obsidian Markdown notes below into pure JSON matching DeutschFlow A1 Schema 1.0.',
         'Rules:',
-        '1. Return ONLY valid JSON (no markdown fences or commentary).',
+        '1. Return ONLY valid JSON (no markdown fences, no commentary).',
         '2. Root object: { "schemaVersion": "1.0", "chapters": [ { "id": "ch04", "number": 4, "titleDe": "...", "titleEn": "...", "level": "A1", "sourceNote": "...", "vocab": [...], "cloze": [...], "grammar": [...] } ] }.',
-        '3. Unique IDs: ch04_v01, ch04_c01, ch04_g01 (keep existing IDs unchanged when updating).',
-        '4. vocab fields: id, article ("der"|"die"|"das"|"die (Pl.)"|""), word, plural, partOfSpeech, meaningEn, exampleDe, exampleEn, note.',
-        '   - For Speed Article Drill: keep singular noun articles ONLY in "article" ("der"/"die"/"das") and NEVER repeat the article inside "word" (e.g. article:"der", word:"Tisch", plural:"die Tische").',
-        '   - For Audio-First & Shadowing: provide a natural spoken "exampleDe" + "exampleEn" for every word, and include verb endings (-e/-st/-t) and ie/ei or umlaut pairs when present.',
-        '5. cloze fields: id, promptEn, sentenceParts (length MUST equal answers.length + 1), answers, wordBank (include all answers + distractors), fullSentenceDe, explanationEn, explanationDe.',
-        '   - Always fill "fullSentenceDe" (used for Shadowing Lab & playback).',
-        '6. grammar types: "mcq" (options, correctIndex, fullSentenceDe), "conjugation" (infinitive, subject, answer, optional options/correctIndex, fullSentenceDe), "reorder" (tokens, correctOrder, fullSentenceDe).',
-        '   - Always include "fullSentenceDe" with the completed German sentence so it works in Shadowing Lab & Cross-Chapter Mix.',
-        '7. Prioritize mistakes/notes from my Obsidian Markdown and include clear EN + DE explanations.'
+        '3. Globally unique IDs: ch04_v01, ch04_c01, ch04_g01 (keep existing IDs unchanged when updating so 3/3 SRS and exercise progress are preserved).',
+        '4. vocab fields (Flashcards, 3/3 SRS, Speed Article Drill, Audio-First, Shadowing):',
+        '   - Exact keys: id, article, word, plural, partOfSpeech, meaningEn, exampleDe, exampleEn, note.',
+        '   - article: singular nouns "der"|"die"|"das" (used by Speed Article Drill), plural-only nouns "die (Pl.)", non-nouns "". NEVER repeat the article inside "word" (e.g. article:"der", word:"Tisch"; article:"die (Pl.)", word:"Leute").',
+        '   - plural: countable nouns "die Tische", uncountable "nur Singular", plural-only "nur Plural", verbs "ich ..., du ..., er ..." (separable e.g. "ich stehe ... auf, du stehst ... auf, er steht ... auf") for Audio-First -e/-st/-t listening, adjectives/phrases "" (never duplicate partOfSpeech).',
+        '   - Provide a natural spoken exampleDe + exampleEn for every word (feeds Flashcard Shadowing & Shadowing Lab), highlighting ie/ei and umlauts (ä/ö/ü) when present.',
+        '5. cloze fields (Mini Cloze Word Bank + Typing + Shadowing):',
+        '   - Exact keys: id, promptEn, sentenceParts, answers, wordBank, fullSentenceDe, explanationEn, explanationDe.',
+        '   - sentenceParts.length MUST equal answers.length + 1. Do NOT put "___" inside sentenceParts; preserve spaces around blanks (e.g. ["Ich ", " aus Deutschland."]).',
+        '   - wordBank MUST include EVERY exact string from answers (case-sensitive) plus 2-3 strong distractors. Keep exact German noun and sentence-start capitalization in answers & wordBank for Typing capitalization checks.',
+        '   - Always fill fullSentenceDe with the complete German sentence (used for TTS playback & Shadowing Lab).',
+        '6. grammar fields (Grammar Quiz MCQ / Conjugation / Reorder + Shadowing):',
+        '   - Shared required keys on ALL grammar items: id, type, grammarTopic, questionEn, fullSentenceDe, explanationEn, explanationDe.',
+        '   - "mcq": also questionDe (using ___ for blank(s)), options (4 strings), correctIndex (0-3).',
+        '   - "conjugation": also infinitive, subject, questionDe (with ___), answer (exact string), options (4 strings with options[correctIndex] === answer so both Choices & Typing work), correctIndex (0-3).',
+        '   - "reorder": also tokens (shuffled copy of correctOrder with identical punctuation), correctOrder (correct German word order). Omit questionDe (or "") so the answer is not spoiled.',
+        '   - Always fill fullSentenceDe with the clean, complete German sentence containing ZERO "___", "/", or "..." placeholders (especially for multi-blank MCQs, e.g. "Wir treffen uns am Samstag um 14 Uhr.").',
+        '7. Language & Cross-Chapter Mix:',
+        '   - Keep ALL JSON values strictly pure English (*En) and German (*De, word, plural, partOfSpeech), with note in English/German (no other languages).',
+        '   - Write self-contained prompts without chapter numbers (avoid "Kapitel 4" / "this chapter") so blind Cross-Chapter Mix never leaks chapter context; prioritize mistakes/notes from my Obsidian Markdown.',
+        '',
+        'Source material:',
+        '[Paste textbook PDF text and Obsidian Markdown notes here]'
       ].join('\n');
 
       const BUILTIN_CHAPTERS = [
@@ -3233,6 +3247,7 @@
               questionEn: 'Choose the correct verb form for "du":',
               options: ['komme', 'kommst', 'kommt', 'kommen'],
               correctIndex: 1,
+              fullSentenceDe: 'Woher kommst du?',
               explanationEn: 'Second-person singular ("du") takes the ending "-st": du kommst.',
               explanationDe: 'In der 2. Person Singular ("du") bekommt das Verb die Endung "-st": du kommst.'
             },
@@ -3244,6 +3259,7 @@
               questionEn: 'Choose the right question word to ask someone’s name:',
               options: ['Wo', 'Woher', 'Wie', 'Wer'],
               correctIndex: 2,
+              fullSentenceDe: 'Wie heißt du?',
               explanationEn: 'German uses "Wie heißt du?" (literally "How are you called?").',
               explanationDe: 'Nach dem Namen fragt man auf Deutsch mit "Wie": Wie heißt du?'
             },
@@ -3258,6 +3274,7 @@
               answer: 'sind',
               options: ['bin', 'bist', 'ist', 'sind'],
               correctIndex: 3,
+              fullSentenceDe: 'Wir sind aus Österreich.',
               explanationEn: '"sein" is irregular: ich bin, du bist, er/sie ist, wir sind, ihr seid, sie/Sie sind.',
               explanationDe: '"sein" ist unregelmäßig: ich bin, du bist, er/sie ist, wir sind.'
             },
@@ -3272,6 +3289,7 @@
               answer: 'heißt',
               options: ['heiße', 'heißt', 'heißen', 'heißst'],
               correctIndex: 1,
+              fullSentenceDe: 'Er heißt Markus.',
               explanationEn: 'Third-person singular ("er") takes "-t": er heißt.',
               explanationDe: 'In der 3. Person Singular ("er") endet das Verb auf "-t": er heißt.'
             },
@@ -3410,7 +3428,7 @@
               id: 'ch02_v10',
               article: '',
               word: 'bestellen',
-              plural: 'ich bestelle, du bestellst',
+              plural: 'ich bestelle, du bestellst, er bestellt',
               partOfSpeech: 'Verb',
               meaningEn: 'to order',
               exampleDe: 'Wir möchten jetzt bestellen.',
@@ -3421,7 +3439,7 @@
               id: 'ch02_v11',
               article: '',
               word: 'bezahlen',
-              plural: 'ich bezahle, du bezahlst',
+              plural: 'ich bezahle, du bezahlst, er bezahlt',
               partOfSpeech: 'Verb',
               meaningEn: 'to pay',
               exampleDe: 'Kann ich mit Karte bezahlen?',
@@ -3432,7 +3450,7 @@
               id: 'ch02_v12',
               article: '',
               word: 'lecker',
-              plural: 'Adjektiv',
+              plural: '',
               partOfSpeech: 'Adjektiv',
               meaningEn: 'delicious',
               exampleDe: 'Der Kuchen ist sehr lecker!',
@@ -3501,6 +3519,7 @@
               questionEn: 'Choose the correct indefinite article (der Tisch):',
               options: ['ein', 'eine', 'einen', 'einem'],
               correctIndex: 2,
+              fullSentenceDe: 'Ich suche einen Tisch für zwei Personen.',
               explanationEn: 'Masculine nouns change from "der / ein" to "den / einen" in the accusative case.',
               explanationDe: 'Maskuline Nomen stehen nach "suchen" im Akkusativ: einen Tisch.'
             },
@@ -3512,6 +3531,7 @@
               questionEn: 'Choose the correct negation (die Milch):',
               options: ['kein', 'keine', 'keinen', 'nicht'],
               correctIndex: 1,
+              fullSentenceDe: 'Ich trinke keine Milch.',
               explanationEn: 'Nouns without an article are negated with "kein-". Feminine "die Milch" → "keine Milch".',
               explanationDe: 'Nomen ohne Artikel verneint man mit "kein-". Feminin "die Milch" → "keine Milch".'
             },
@@ -3526,6 +3546,7 @@
               answer: 'möchte',
               options: ['möchte', 'möchtest', 'möchten', 'möchtet'],
               correctIndex: 0,
+              fullSentenceDe: 'Ich möchte ein Stück Kuchen.',
               explanationEn: 'With "ich" and "er/sie/es", "möchten" takes the ending "-e": ich möchte.',
               explanationDe: 'Bei "ich" und "er/sie/es" lautet die Form "möchte".'
             },
@@ -3540,6 +3561,7 @@
               answer: 'Hast',
               options: ['Habe', 'Hast', 'Hat', 'Habt'],
               correctIndex: 1,
+              fullSentenceDe: 'Hast du noch Zucker?',
               explanationEn: '"haben" drops the "b" for du/er: du hast, er hat. Capitalized at the start of a question: Hast.',
               explanationDe: '"haben" verliert das "b": du hast, er hat. Am Satzanfang groß: Hast.'
             },
@@ -3656,7 +3678,7 @@
               id: 'ch03_v08',
               article: '',
               word: 'aufstehen',
-              plural: 'ich stehe ... auf',
+              plural: 'ich stehe ... auf, du stehst ... auf, er steht ... auf',
               partOfSpeech: 'Trennbares Verb',
               meaningEn: 'to get up',
               exampleDe: 'Ich stehe jeden Tag um sieben Uhr auf.',
@@ -3667,7 +3689,7 @@
               id: 'ch03_v09',
               article: '',
               word: 'anfangen',
-              plural: 'du fängst ... an, er fängt ... an',
+              plural: 'ich fange ... an, du fängst ... an, er fängt ... an',
               partOfSpeech: 'Trennbares Verb',
               meaningEn: 'to begin / start',
               exampleDe: 'Der Kurs fängt am Montag an.',
@@ -3700,8 +3722,8 @@
               id: 'ch03_v12',
               article: '',
               word: 'pünktlich',
-              plural: 'Adjektiv / Adverb',
-              partOfSpeech: 'Adjektiv',
+              plural: '',
+              partOfSpeech: 'Adjektiv / Adverb',
               meaningEn: 'punctual / on time',
               exampleDe: 'Bitte komm pünktlich zum Termin!',
               exampleEn: 'Please come on time to the appointment!',
@@ -3769,6 +3791,7 @@
               questionEn: 'Choose the correct pair of time prepositions:',
               options: ['um / am', 'am / um', 'im / um', 'am / im'],
               correctIndex: 1,
+              fullSentenceDe: 'Wir treffen uns am Samstag um 14 Uhr.',
               explanationEn: 'Days take "am" (am Samstag), clock times take "um" (um 14 Uhr).',
               explanationDe: 'Wochentage → "am" (am Samstag); Uhrzeiten → "um" (um 14 Uhr).'
             },
@@ -3780,6 +3803,7 @@
               questionEn: 'Choose the correct split form of "anfangen":',
               options: ['anfängt ... /', 'fängt ... an', 'fangt ... an', 'an ... fängt'],
               correctIndex: 1,
+              fullSentenceDe: 'Der Unterricht fängt um 8:30 Uhr an.',
               explanationEn: '"anfangen" is separable AND changes vowel a → ä: der Unterricht fängt ... an.',
               explanationDe: '"anfangen" ist trennbar und hat Vokalwechsel a → ä: fängt ... an.'
             },
@@ -3794,6 +3818,7 @@
               answer: 'arbeitest',
               options: ['arbeitst', 'arbeitest', 'arbeitet', 'arbeite'],
               correctIndex: 1,
+              fullSentenceDe: 'Wo arbeitest du jetzt?',
               explanationEn: 'Verb stems ending in -t or -d insert "-e-" before "-st" and "-t": du arbeitest.',
               explanationDe: 'Bei Stämmen auf -t oder -d schiebt man ein "-e-" ein: du arbeitest.'
             },
@@ -3808,6 +3833,7 @@
               answer: 'muss',
               options: ['muss', 'musst', 'müsst', 'müssen'],
               correctIndex: 0,
+              fullSentenceDe: 'Er muss heute pünktlich sein.',
               explanationEn: 'For modal verbs, "ich" and "er/sie/es" are always identical: er muss.',
               explanationDe: 'Bei Modalverben sind "ich" und "er/sie/es" gleich: er muss.'
             },
@@ -3966,6 +3992,23 @@
         return null;
       }
 
+      function deriveGrammarFullSentence(questionDe, fill) {
+        if (!questionDe || !fill || !questionDe.includes('___')) return '';
+        const blankCount = (questionDe.match(/___/g) || []).length;
+        if (blankCount === 1) {
+          const out = questionDe.replace('___', fill).trim();
+          return out.includes('___') ? '' : out;
+        }
+        const parts = String(fill).split(/\s*(?:\/|\.\.\.|…)\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (parts.length !== blankCount) return '';
+        let out = questionDe;
+        for (let i = 0; i < parts.length; i += 1) {
+          out = out.replace('___', parts[i]);
+        }
+        out = out.trim();
+        return out.includes('___') ? '' : out;
+      }
+
       function validateChaptersPayload(rawInput) {
         const errors = [];
         const warnings = [];
@@ -4068,8 +4111,9 @@
               errors.push(p + '.meaningEn: required non-empty string.');
             }
             let cleanWord = typeof v.word === 'string' ? v.word.trim() : '';
-            if (article === 'der' || article === 'die' || article === 'das') {
-              const dupPrefix = new RegExp('^' + article + '\\s+', 'i');
+            const prefixArticle = article === 'die (Pl.)' ? 'die' : article;
+            if (prefixArticle === 'der' || prefixArticle === 'die' || prefixArticle === 'das') {
+              const dupPrefix = new RegExp('^' + prefixArticle + '\\s+', 'i');
               if (dupPrefix.test(cleanWord)) {
                 cleanWord = cleanWord.replace(dupPrefix, '').trim();
               }
@@ -4217,7 +4261,7 @@
                 const fill = gAnswer !== undefined
                   ? gAnswer
                   : (Array.isArray(gOptions) && gCorrectIndex !== undefined && gOptions[gCorrectIndex] !== undefined ? gOptions[gCorrectIndex] : '');
-                if (fill) fullGrammarDe = qDe.replace('___', fill).trim();
+                fullGrammarDe = deriveGrammarFullSentence(qDe, fill);
               }
             }
             cleanGrammar.push({
@@ -4803,7 +4847,7 @@
         const out = [];
         function addSentence(de, en, source, chapterId, itemId) {
           const cleaned = String(de || '').trim();
-          if (!cleaned) return;
+          if (!cleaned || cleaned.includes('___')) return;
           const key = cleaned.toLowerCase();
           if (seen.has(key)) return;
           seen.add(key);
@@ -4837,7 +4881,7 @@
               const fill = g.answer !== undefined
                 ? g.answer
                 : (Array.isArray(g.options) && g.correctIndex !== undefined ? g.options[g.correctIndex] : '');
-              if (fill) full = g.questionDe.replace('___', fill);
+              full = deriveGrammarFullSentence(g.questionDe, fill);
             }
             addSentence(full, g.questionEn || g.grammarTopic, 'Grammar', ch.id, g.id);
           });
@@ -7607,8 +7651,8 @@
           const ans = item.answer !== undefined
             ? item.answer
             : (Array.isArray(item.options) && item.correctIndex !== undefined ? item.options[item.correctIndex] : '');
-          if (item.questionDe.includes('___') && ans) {
-            return item.questionDe.replace('___', ans);
+          if (item.questionDe.includes('___')) {
+            return deriveGrammarFullSentence(item.questionDe, ans);
           }
           return item.questionDe;
         }

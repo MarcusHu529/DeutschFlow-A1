@@ -657,11 +657,22 @@ test('DEFAULT_SETTINGS and backup preserve audioFirstMode, articleBlitzSeconds, 
   assert.equal(res.backup.stats.bestArticleStreak, 14);
 });
 
-test('OBSIDIAN_PROMPT_TEMPLATE documents Speed Article Drill, Audio-First, and Shadowing fields', () => {
-  assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /Speed Article Drill/i);
-  assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /Shadowing/i);
-  assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /fullSentenceDe/);
-  assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /Audio-First/i);
+test('OBSIDIAN_PROMPT_TEMPLATE documents all required schema and feature fields', () => {
+  for (const token of [
+    /Speed Article Drill/i,
+    /Shadowing/i,
+    /Audio-First/i,
+    /Cross-Chapter Mix/i,
+    /sentenceParts/,
+    /grammarTopic/,
+    /questionDe/,
+    /questionEn/,
+    /fullSentenceDe/,
+    /explanationEn/,
+    /explanationDe/
+  ]) {
+    assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, token);
+  }
 });
 
 test('index.html contains zero Chinese/CJK characters (pure EN/DE bilingual)', () => {
@@ -702,4 +713,117 @@ test('buildSessionQueue supports dedicated audio-first mode for all chapters and
   });
   assert.equal(ch2Queue.length, 12);
   assert.ok(ch2Queue.every((q) => q.kind === 'vocab' && q.chapterId === 'ch02'));
+});
+
+test('sample JSON matches BUILTIN_CHAPTERS and satisfies all feature quality invariants', () => {
+  const sampleRaw = fs.readFileSync(
+    path.join(ROOT, 'sample-chapters', 'kapitel_01_03_starter.json'),
+    'utf8'
+  );
+  const sample = JSON.parse(sampleRaw);
+  const builtinPlain = JSON.parse(JSON.stringify(DF.BUILTIN_CHAPTERS));
+  assert.deepEqual(sample.chapters, builtinPlain);
+
+  const leakRe = /\b(kapitel|chapter|ch0?\d)\b/i;
+  for (const ch of sample.chapters) {
+    const drillNouns = DF.SessionEngine.getArticleDrillNouns([ch]);
+    assert.ok(drillNouns.length > 0, `${ch.id} must supply singular nouns for Speed Article Drill`);
+
+    for (const v of ch.vocab) {
+      if (['der', 'die', 'das'].includes(v.article)) {
+        assert.equal(new RegExp('^' + v.article + '\\s+', 'i').test(v.word), false, `${v.id} repeats article in word`);
+      }
+      if (v.article === 'die (Pl.)') {
+        assert.equal(/^die\s+/i.test(v.word), false, `${v.id} repeats die in plural-only word`);
+      }
+      assert.ok(v.exampleDe && v.exampleEn, `${v.id} must include exampleDe and exampleEn`);
+      if (v.partOfSpeech.includes('Adjektiv')) {
+        assert.equal(v.plural, '', `${v.id} adjective plural should be empty`);
+      }
+    }
+
+    for (const cl of ch.cloze) {
+      assert.ok(cl.sentenceParts.every((p) => !p.includes('___')), `${cl.id} sentenceParts must not contain ___`);
+      for (const a of cl.answers) {
+        assert.ok(cl.wordBank.includes(a), `${cl.id} wordBank missing exact answer ${a}`);
+      }
+      const assembled = cl.sentenceParts.reduce((acc, part, idx) => acc + part + (idx < cl.answers.length ? cl.answers[idx] : ''), '');
+      assert.equal(cl.fullSentenceDe, assembled, `${cl.id} fullSentenceDe must match assembled sentence`);
+      assert.equal(leakRe.test(cl.promptEn || ''), false, `${cl.id} promptEn leaks chapter number`);
+    }
+
+    for (const g of ch.grammar) {
+      assert.ok(g.fullSentenceDe && g.fullSentenceDe.trim(), `${g.id} must include explicit fullSentenceDe`);
+      assert.equal(/___|\/|\.\.\./.test(g.fullSentenceDe), false, `${g.id} fullSentenceDe has placeholder: ${g.fullSentenceDe}`);
+      assert.equal(leakRe.test(g.questionEn || ''), false, `${g.id} questionEn leaks chapter number`);
+      assert.equal(leakRe.test(g.questionDe || ''), false, `${g.id} questionDe leaks chapter number`);
+      if (g.type === 'conjugation' && Array.isArray(g.options)) {
+        assert.equal(g.options[g.correctIndex], g.answer, `${g.id} options[correctIndex] must equal answer`);
+      }
+      if (g.type === 'reorder') {
+        assert.ok(!g.questionDe, `${g.id} reorder must omit questionDe`);
+        assert.notDeepEqual(g.tokens, g.correctOrder, `${g.id} reorder tokens must be shuffled`);
+        assert.deepEqual([...g.tokens].sort(), [...g.correctOrder].sort(), `${g.id} reorder tokens must match correctOrder`);
+      }
+    }
+  }
+
+  const shadowing = DF.SessionEngine.getShadowingSentences(DF.BUILTIN_CHAPTERS);
+  assert.ok(shadowing.length > 0);
+  for (const s of shadowing) {
+    assert.equal(/___|\/|\.\.\./.test(s.de), false, `Shadowing sentence contains placeholder: ${s.de}`);
+  }
+});
+
+test('Validator derives multi-blank grammar fullSentenceDe, filters unresolvable blanks, and strips die (Pl.) prefix', () => {
+  const payload = {
+    schemaVersion: '1.0',
+    chapters: [{
+      id: 'ch06',
+      number: 6,
+      titleDe: 'Zeit',
+      titleEn: 'Time',
+      vocab: [
+        { id: 'ch06_v01', article: 'die (Pl.)', word: 'die Möbel', plural: 'nur Plural', meaningEn: 'furniture' }
+      ],
+      cloze: [],
+      grammar: [
+        {
+          id: 'ch06_g01',
+          type: 'mcq',
+          questionDe: 'Wir treffen uns ___ Samstag ___ 14 Uhr.',
+          options: ['um / am', 'am / um'],
+          correctIndex: 1
+        },
+        {
+          id: 'ch06_g02',
+          type: 'mcq',
+          questionDe: 'Der Unterricht ___ um 8:30 Uhr ___.',
+          options: ['anfängt ... /', 'fängt ... an'],
+          correctIndex: 1
+        },
+        {
+          id: 'ch06_g03',
+          type: 'mcq',
+          questionDe: 'Er ___ heute ___ morgen ___.',
+          options: ['ein / zwei'],
+          correctIndex: 0
+        }
+      ]
+    }]
+  };
+  // Use 2 options for ch06_g03 to satisfy validator min 2 options
+  payload.chapters[0].grammar[2].options.push('a / b');
+  const val = DF.Validator.validateChaptersPayload(payload);
+  assert.equal(val.ok, true, val.errors.join('; '));
+  assert.equal(val.chapters[0].vocab[0].word, 'Möbel');
+  assert.equal(val.chapters[0].grammar[0].fullSentenceDe, 'Wir treffen uns am Samstag um 14 Uhr.');
+  assert.equal(val.chapters[0].grammar[1].fullSentenceDe, 'Der Unterricht fängt um 8:30 Uhr an.');
+  assert.equal(val.chapters[0].grammar[2].fullSentenceDe, '');
+
+  const shadows = DF.SessionEngine.getShadowingSentences(val.chapters);
+  assert.deepEqual(
+    Array.from(shadows, (s) => s.de),
+    ['Wir treffen uns am Samstag um 14 Uhr.', 'Der Unterricht fängt um 8:30 Uhr an.']
+  );
 });

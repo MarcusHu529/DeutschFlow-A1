@@ -109,6 +109,36 @@ class ObsidianToJsonTests(unittest.TestCase):
         errors = mod.validate_chapters(chapters)
         self.assertTrue(any("duplicate id" in err for err in errors))
 
+    def test_multi_blank_mcq_and_plural_prefix_stripping(self) -> None:
+        md = """## Kapitel 6: Zeit | Time
+### Vokabeln
+- die (Pl.) die Möbel (nur Plural) - furniture | Die Möbel sind neu. | The furniture is new.
+
+### Grammar
+- type: mcq
+  topic: Zeitpräpositionen
+  q_de: Wir treffen uns ___ Samstag ___ 14 Uhr.
+  q_en: Choose the correct pair:
+  options: um / am | am / um | im / um | am / im
+  correct: 1
+  en: Days use am; times use um.
+  de: Tage: am; Uhrzeiten: um.
+
+- type: mcq
+  topic: Trennbare Verben
+  q_de: Der Unterricht ___ um 8:30 Uhr ___.
+  q_en: Choose the split form:
+  options: anfängt ... / | fängt ... an | fangt ... an | an ... fängt
+  correct: 1
+  en: Separable verb anfangen.
+  de: Trennbares Verb anfangen.
+"""
+        chapters = mod.parse_markdown(md)
+        self.assertEqual(mod.validate_chapters(chapters), [])
+        self.assertEqual(chapters[0]["vocab"][0]["word"], "Möbel")
+        self.assertEqual(chapters[0]["grammar"][0]["fullSentenceDe"], "Wir treffen uns am Samstag um 14 Uhr.")
+        self.assertEqual(chapters[0]["grammar"][1]["fullSentenceDe"], "Der Unterricht fängt um 8:30 Uhr an.")
+
 
 if __name__ == "__main__":
     unittest.main()
