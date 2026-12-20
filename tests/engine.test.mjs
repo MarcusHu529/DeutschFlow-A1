@@ -663,3 +663,43 @@ test('OBSIDIAN_PROMPT_TEMPLATE documents Speed Article Drill, Audio-First, and S
   assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /fullSentenceDe/);
   assert.match(DF.OBSIDIAN_PROMPT_TEMPLATE, /Audio-First/i);
 });
+
+test('index.html contains zero Chinese/CJK characters (pure EN/DE bilingual)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.equal(/[\u4e00-\u9fff]/.test(html), false, 'Expected zero CJK characters in index.html');
+});
+
+test('index.html prevents mobile double-tap and focus zoom via viewport and CSS', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(html, /maximum-scale=1\.0/);
+  assert.match(html, /user-scalable=no/);
+  assert.match(html, /\*, \*::before, \*::after \{[\s\S]*?touch-action:\s*manipulation;/);
+  assert.match(html, /\.textarea-input \{[\s\S]*?font-size:\s*16px;/);
+  assert.match(html, /addEventListener\('dblclick'/);
+  assert.match(html, /addEventListener\('gesturestart'/);
+});
+
+test('buildSessionQueue supports dedicated audio-first mode for all chapters and single chapter', () => {
+  const allQueue = DF.SessionEngine.buildSessionQueue({
+    chapters: DF.BUILTIN_CHAPTERS,
+    mode: 'audio-first',
+    chapterIds: DF.BUILTIN_CHAPTERS.map((c) => c.id),
+    state: { srs: {}, exerciseProgress: { cloze: {}, grammar: {} } },
+    now: 1_700_000_000_000,
+    rng: () => 0.33
+  });
+  assert.equal(allQueue.length, 36);
+  assert.ok(allQueue.every((q) => q.kind === 'vocab'));
+
+  const ch2Queue = DF.SessionEngine.buildSessionQueue({
+    chapters: DF.BUILTIN_CHAPTERS,
+    chapterId: 'ch02',
+    mode: 'audio-first',
+    chapterIds: ['ch02'],
+    state: { srs: {}, exerciseProgress: { cloze: {}, grammar: {} } },
+    now: 1_700_000_000_000,
+    rng: () => 0.5
+  });
+  assert.equal(ch2Queue.length, 12);
+  assert.ok(ch2Queue.every((q) => q.kind === 'vocab' && q.chapterId === 'ch02'));
+});

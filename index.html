@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="description" content="DeutschFlow A1 — Bilingual EN/DE mobile-first German A1 micro-learning PWA with 3-mastery SRS flashcards, cloze tests, grammar quizzes, and German speech.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -176,11 +176,13 @@
     *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     html, body {
       margin: 0;
       padding: 0;
+      touch-action: manipulation;
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-sans);
@@ -1384,7 +1386,7 @@
       min-height: 120px;
       resize: vertical;
       font-family: var(--font-mono);
-      font-size: 12.5px;
+      font-size: 16px;
       line-height: 1.45;
     }
 
@@ -2550,17 +2552,17 @@
       <section class="drill-feature-card">
         <div class="drill-card-head">
           <div>
-            <h2 class="drill-card-title">der / die / das Blitz · 冠词闪电战</h2>
+            <h2 class="drill-card-title">der / die / das Blitz · Artikel-Sprint</h2>
             <div class="drill-card-sub">Noun + plural only. Tap blue / red / green before the timer ends to build gender muscle memory.</div>
           </div>
           <span id="blitz-best-badge" class="drill-stat-pill tabular">Best 0</span>
         </div>
         <div class="setting-row" style="margin-top:10px;margin-bottom:10px;">
-          <label for="blitz-chapter-select">Chapters · 章节范围</label>
+          <label for="blitz-chapter-select">Chapters · Kapitelauswahl</label>
           <select id="blitz-chapter-select" class="select-input"></select>
         </div>
         <div class="setting-row" style="margin-bottom:12px;">
-          <label>Pace · 节奏</label>
+          <label>Pace · Tempo</label>
           <div id="blitz-speed-pills" class="speed-pills">
             <button type="button" class="dur-pill active" data-blitz-sec="2">2.0s Blitz</button>
             <button type="button" class="dur-pill" data-blitz-sec="3.5">3.5s Calm</button>
@@ -2574,41 +2576,41 @@
       <section class="drill-feature-card">
         <div class="drill-card-head">
           <div>
-            <h2 class="drill-card-title">Audio-First · 盲听优先模式</h2>
+            <h2 class="drill-card-title">Audio-First · Hörtraining</h2>
             <div class="drill-card-sub">Hide German spelling on flashcard fronts so you hear verb endings (-e / -st / -t) and ie/ei sounds first.</div>
           </div>
           <span id="audio-first-status-pill" class="drill-stat-pill">Off</span>
         </div>
         <div class="setting-row" style="margin-top:10px;margin-bottom:10px;">
-          <label>Default on flashcards · 单词卡默认开启</label>
+          <label>Default on flashcards · Standard für Karten</label>
           <div id="train-audio-first-toggle" class="segmented" style="width:100%;">
             <button type="button" data-audio-first="off">Off · Aus</button>
             <button type="button" data-audio-first="on">On · Ein</button>
           </div>
         </div>
         <div class="setting-row" style="margin-bottom:12px;">
-          <label for="audio-first-chapter-select">Practice scope · 练习章节</label>
+          <label for="audio-first-chapter-select">Practice scope · Übungsumfang</label>
           <select id="audio-first-chapter-select" class="select-input"></select>
         </div>
-        <button id="btn-start-audio-first" type="button" class="btn btn-secondary btn-block">Start Audio-First Session · 盲听开始</button>
+        <button id="btn-start-audio-first" type="button" class="btn btn-secondary btn-block">Start Audio-First · Hörtraining starten</button>
       </section>
 
       <!-- Card 3: Local Shadowing Lab -->
       <section class="drill-feature-card">
         <div class="drill-card-head">
           <div>
-            <h2 class="drill-card-title">Shadowing Lab · 本地跟读对比</h2>
+            <h2 class="drill-card-title">Shadowing Lab · Nachsprechen</h2>
             <div class="drill-card-sub">100% local in-memory recording (never uploaded). Hold to shadow and compare with German TTS.</div>
           </div>
           <span id="shadow-lab-count" class="drill-stat-pill tabular">0</span>
         </div>
         <div class="setting-row" style="margin-top:10px;margin-bottom:8px;">
-          <label for="shadow-chapter-select">Sentence source · 句子范围</label>
+          <label for="shadow-chapter-select">Sentence source · Satzquelle</label>
           <select id="shadow-chapter-select" class="select-input"></select>
         </div>
         <div id="shadow-lab-card-slot"></div>
         <div class="btn-row" style="margin-top:10px;margin-bottom:0;">
-          <button id="btn-shadow-shuffle" type="button" class="btn btn-outline btn-sm">Shuffle · 随机</button>
+          <button id="btn-shadow-shuffle" type="button" class="btn btn-outline btn-sm">Shuffle · Mischen</button>
           <button id="btn-shadow-next" type="button" class="btn btn-outline btn-sm">Next Sentence →</button>
         </div>
       </section>
@@ -2640,7 +2642,7 @@
       <section class="cross-mix-card" aria-label="Cross-Chapter Mix">
         <div class="drill-card-head" style="margin-bottom:4px;">
           <div>
-            <h2 class="drill-card-title">Cross-Chapter Mix · 跨章节混刷</h2>
+            <h2 class="drill-card-title">Cross-Chapter Mix · Kapitelmix</h2>
             <div class="drill-card-sub">Shuffle multiple chapters together to break chapter-context bias.</div>
           </div>
           <div style="display:inline-flex;gap:2px;flex-shrink:0;">
@@ -2657,9 +2659,9 @@
         </div>
         <label class="blind-toggle-row" for="cross-mix-hide-chapter">
           <input id="cross-mix-hide-chapter" type="checkbox" checked>
-          <span>Hide chapter numbers · 隐藏所属章节号</span>
+          <span>Hide chapter numbers · Kapitelnummer ausblenden</span>
         </label>
-        <button id="btn-start-cross-mix" type="button" class="btn btn-primary btn-block">Start Cross-Chapter Mix · 混刷开始</button>
+        <button id="btn-start-cross-mix" type="button" class="btn btn-primary btn-block">Start Cross-Chapter Mix · Mischtest starten</button>
       </section>
 
       <div class="section-heading" style="margin-top:8px;">
@@ -4764,6 +4766,20 @@
         const clozeMap = (state.exerciseProgress && state.exerciseProgress.cloze) || {};
         const grammarMap = (state.exerciseProgress && state.exerciseProgress.grammar) || {};
 
+        if (mode === 'audio-first') {
+          const ids = Array.isArray(params.chapterIds) && params.chapterIds.length > 0
+            ? params.chapterIds
+            : (chapterId ? [chapterId] : null);
+          const selected = filterChaptersByIds(chapters, ids);
+          const vocabPool = [];
+          selected.forEach(function (ch) {
+            (ch.vocab || []).forEach(function (v) {
+              vocabPool.push({ kind: 'vocab', itemId: v.id, chapterId: ch.id });
+            });
+          });
+          return shuffleArray(vocabPool, params.rng);
+        }
+
         if (mode === 'cross-mix') {
           const ids = Array.isArray(params.chapterIds) ? params.chapterIds : [];
           if (ids.length === 0) return [];
@@ -5737,6 +5753,7 @@
         if (mode === 'grammar') return 'Grammar · Grammatik';
         if (mode === 'due-all') return 'Due Reviews · Fällig';
         if (mode === 'lapsed-all') return 'Hard & Mistakes · Fehler';
+        if (mode === 'audio-first') return 'Audio-First · Hörtraining';
         if (mode === 'cross-mix') return 'Cross-Chapter Mix · Mischtest';
         return 'Mixed Session · Mix';
       }
@@ -5744,6 +5761,14 @@
       function getChapterDisplayName(chapterId, mode, sess) {
         if (mode === 'due-all') return 'All Chapters · Due Reviews';
         if (mode === 'lapsed-all') return 'All Chapters · Hard & Mistakes';
+        if (mode === 'audio-first') {
+          const targetId = (sess && sess.chapterId !== undefined) ? sess.chapterId : chapterId;
+          if (targetId) {
+            const chAf = itemIndex.chaptersById[targetId];
+            if (chAf) return 'Audio-First · Kapitel ' + chAf.number + ' · ' + chAf.titleDe;
+          }
+          return 'All Chapters · Audio-First';
+        }
         if (mode === 'cross-mix') {
           const count = sess && Array.isArray(sess.chapterIds) ? sess.chapterIds.length : 0;
           if (sess && sess.hideChapterLabel) {
@@ -6586,7 +6611,7 @@
           btn.textContent = 'Select at least 1 chapter';
         } else {
           btn.disabled = false;
-          btn.textContent = 'Start Cross-Chapter Mix (' + count + ' ch) · 混刷开始';
+          btn.textContent = 'Start Cross-Chapter Mix (' + count + ' ch) · Mischtest starten';
         }
       }
 
@@ -6758,6 +6783,9 @@
           renderHomeView();
           showToast('Saved session is no longer available.', 'error');
           return;
+        }
+        if (state.activeSession.mode === 'audio-first') {
+          state.settings.audioFirstMode = true;
         }
         state.activeSession.paused = false;
         state.activeSession.autoPausedByVisibility = false;
@@ -6989,7 +7017,8 @@
         const pct = total > 0 ? Math.round((idx / total) * 100) : 0;
         const entry = sess.queue[idx];
 
-        document.getElementById('session-chapter-label').textContent = getChapterDisplayName(entry.chapterId || sess.chapterId, sess.mode, sess);
+        const displayChapterId = sess.mode === 'audio-first' ? sess.chapterId : (entry.chapterId || sess.chapterId);
+        document.getElementById('session-chapter-label').textContent = getChapterDisplayName(displayChapterId, sess.mode, sess);
         document.getElementById('session-counter-label').textContent = (idx + 1) + ' / ' + total;
         document.getElementById('session-progress-fill').style.width = pct + '%';
         updateTimerUIOnly();
@@ -7899,6 +7928,10 @@
          16. EVENT BINDING & LIFECYCLE
          ========================================================= */
       function bindEvents() {
+        // Prevent double-tap and pinch gesture zoom on mobile without blocking rapid single taps
+        document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+        document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+
         // Bottom tabs
         document.querySelectorAll('.tab-btn').forEach(function (btn) {
           btn.addEventListener('click', function () {
@@ -7948,13 +7981,13 @@
           state.settings.audioFirstMode = true;
           persistState();
           if (audioFirstChapterScope === 'all') {
-            startNewSession(null, 'cross-mix', state.settings.defaultSessionMinutes, {
-              chapterIds: chapters.map(function (c) { return c.id; }),
-              subMode: 'vocab',
-              hideChapterLabel: false
+            startNewSession(null, 'audio-first', state.settings.defaultSessionMinutes, {
+              chapterIds: chapters.map(function (c) { return c.id; })
             });
           } else {
-            startNewSession(audioFirstChapterScope, 'vocab', state.settings.defaultSessionMinutes);
+            startNewSession(audioFirstChapterScope, 'audio-first', state.settings.defaultSessionMinutes, {
+              chapterIds: [audioFirstChapterScope]
+            });
           }
         });
         document.getElementById('shadow-chapter-select').addEventListener('change', function (e) {
