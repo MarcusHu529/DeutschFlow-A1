@@ -3675,20 +3675,20 @@
         const fuzzyMastery = rec.masteryCount >= 2 ? 1 : rec.masteryCount;
         let masteredSub = '';
         if (reinsertReason === 'forgot') {
-          masteredSub = 'Check · +12h';
+          masteredSub = rec.masteryCount + '/3 · +12h';
         } else if (reinsertReason === 'fuzzy') {
-          masteredSub = 'Check · +4h';
+          masteredSub = rec.masteryCount + '/3 · +4h';
         } else if (rec.masteryCount === 0) {
-          masteredSub = '→ 1/3 · +12h';
+          masteredSub = '1/3 · +12h';
         } else if (rec.masteryCount === 1) {
-          masteredSub = '→ 2/3 · +2d';
+          masteredSub = '2/3 · +2d';
         } else if (rec.masteryCount === 2) {
-          masteredSub = '→ 3/3 · +7d';
+          masteredSub = '3/3 · +7d';
         } else {
           masteredSub = rec.consolidationLevel === 0 ? '3/3 · +14d' : '3/3 · +30d';
         }
         return {
-          forgot: '0/3 · +2 cards',
+          forgot: '0/3 · Now',
           fuzzy: fuzzyMastery + '/3 · +4h',
           mastered: masteredSub
         };
@@ -4533,6 +4533,28 @@
       /* =========================================================
          12. HOME / KAPITEL VIEW
          ========================================================= */
+      function hasInProgressSession() {
+        state.activeSession = sanitizeActiveSession(state.activeSession, chapters);
+        const sess = state.activeSession;
+        return Boolean(sess && Array.isArray(sess.queue) && sess.currentIndex < sess.queue.length);
+      }
+
+      function formatSessionSummaryMeta(sess) {
+        const total = sess.queue.length;
+        const done = Math.min(sess.currentIndex, total);
+        const timeText = sess.untimed ? 'Untimed' : (formatClock(sess.remainingSeconds) + ' left');
+        const parts = [modeDisplayLabel(sess.mode)];
+        if (sess.mode === 'mixed' || sess.mode === 'lapsed-all') {
+          const curItem = sess.queue[sess.currentIndex];
+          if (curItem) {
+            parts.push(curItem.kind === 'vocab' ? 'Flashcard' : (curItem.kind === 'cloze' ? 'Cloze' : 'Grammar'));
+          }
+        }
+        parts.push(done + '/' + total + ' done');
+        parts.push(timeText);
+        return parts.join(' · ');
+      }
+
       function renderHomeView() {
         const now = Date.now();
         const global = computeGlobalStats(chapters, state, now);
@@ -4546,14 +4568,11 @@
 
         // Resume Banner
         const slot = document.getElementById('resume-banner-slot');
-        const sess = state.activeSession;
-        if (sess && Array.isArray(sess.queue) && sess.currentIndex < sess.queue.length) {
+        if (hasInProgressSession()) {
+          const sess = state.activeSession;
           const total = sess.queue.length;
           const done = Math.min(sess.currentIndex, total);
           const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-          const timeText = sess.untimed ? 'Untimed' : (formatClock(sess.remainingSeconds) + ' left');
-          const curItem = sess.queue[sess.currentIndex];
-          const curKind = curItem.kind === 'vocab' ? 'Flashcard' : (curItem.kind === 'cloze' ? 'Cloze' : 'Grammar');
 
           slot.innerHTML =
             '<div class="resume-banner">' +
@@ -4561,9 +4580,7 @@
                 '<div>' +
                   '<div class="resume-eyebrow">In Progress · Pause gespeichert</div>' +
                   '<div class="resume-title">' + escapeHtml(getChapterDisplayName(sess.chapterId, sess.mode)) + '</div>' +
-                  '<div class="resume-meta tabular">' + escapeHtml(modeDisplayLabel(sess.mode)) + ' · ' +
-                    escapeHtml(curKind) + ' · ' + done + '/' + total + ' done · ' + escapeHtml(timeText) +
-                  '</div>' +
+                  '<div class="resume-meta tabular">' + escapeHtml(formatSessionSummaryMeta(sess)) + '</div>' +
                 '</div>' +
                 '<button id="btn-discard-session" type="button" class="resume-discard-btn" aria-label="Discard saved session" title="Discard session">' +
                   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
@@ -4651,70 +4668,77 @@
         if (![0, 5, 10, 15].includes(modalDurationMinutes)) modalDurationMinutes = 10;
 
         const root = document.getElementById('modal-root');
-        function renderSheet() {
-          const ctaLabel = modalDurationMinutes > 0
+        root.innerHTML =
+          '<div class="modal-backdrop" id="chapter-sheet-backdrop">' +
+            '<div class="sheet" role="dialog" aria-modal="true" aria-label="Chapter options">' +
+              '<div class="sheet-handle"></div>' +
+              '<div class="chapter-kicker">Kapitel ' + escapeHtml(ch.number) + (ch.level ? ' · ' + escapeHtml(ch.level) : '') + '</div>' +
+              '<h3 class="sheet-title">' + escapeHtml(ch.titleDe) + '</h3>' +
+              '<div class="sheet-subtitle">' + escapeHtml(ch.titleEn) + '</div>' +
+              '<div class="setting-row">' +
+                '<label>Session timer · Sitzungsdauer</label>' +
+                '<div class="duration-pills">' +
+                  [5, 10, 15, 0].map(function (m) {
+                    return '<button type="button" class="dur-pill" data-sheet-min="' + m + '" aria-pressed="false">' +
+                      (m === 0 ? 'Untimed' : (m + ' min')) + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+              '<button id="sheet-start-mixed" type="button" class="btn btn-primary btn-block"></button>' +
+              '<div class="module-btn-list">' +
+                '<button type="button" class="module-btn" data-start-mode="vocab">' +
+                  '<div><strong>Flashcards · Vokabeln</strong><small class="tabular">' + st.vocabMastered + '/' + st.vocabTotal + ' mastered' + (st.vocabDue > 0 ? ' · ' + st.vocabDue + ' due now' : '') + '</small></div>' +
+                  '<span aria-hidden="true">→</span>' +
+                '</button>' +
+                '<button type="button" class="module-btn" data-start-mode="cloze">' +
+                  '<div><strong>Mini Cloze · Lückentext</strong><small class="tabular">' + st.clozeSolved + '/' + st.clozeTotal + ' completed</small></div>' +
+                  '<span aria-hidden="true">→</span>' +
+                '</button>' +
+                '<button type="button" class="module-btn" data-start-mode="grammar">' +
+                  '<div><strong>Grammar Quiz · Grammatik</strong><small class="tabular">' + st.grammarSolved + '/' + st.grammarTotal + ' solved' + (st.grammarAccuracyPct !== null ? ' · ' + st.grammarAccuracyPct + '% acc' : '') + '</small></div>' +
+                  '<span aria-hidden="true">→</span>' +
+                '</button>' +
+              '</div>' +
+              '<button id="sheet-close-btn" type="button" class="btn btn-secondary btn-block btn-sm" style="margin-top:12px;">Close · Schließen</button>' +
+            '</div>' +
+          '</div>';
+
+        const durationButtons = root.querySelectorAll('[data-sheet-min]');
+        const startMixedBtn = document.getElementById('sheet-start-mixed');
+
+        function updateDurationSelectionUI() {
+          durationButtons.forEach(function (btn) {
+            const isActive = Number(btn.dataset.sheetMin) === modalDurationMinutes;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+          });
+          startMixedBtn.textContent = modalDurationMinutes > 0
             ? ('Start ' + modalDurationMinutes + '-Min Mixed · Mix starten')
             : 'Start Untimed Mixed · Ohne Timer';
-          root.innerHTML =
-            '<div class="modal-backdrop" id="chapter-sheet-backdrop">' +
-              '<div class="sheet" role="dialog" aria-modal="true" aria-label="Chapter options">' +
-                '<div class="sheet-handle"></div>' +
-                '<div class="chapter-kicker">Kapitel ' + escapeHtml(ch.number) + (ch.level ? ' · ' + escapeHtml(ch.level) : '') + '</div>' +
-                '<h3 class="sheet-title">' + escapeHtml(ch.titleDe) + '</h3>' +
-                '<div class="sheet-subtitle">' + escapeHtml(ch.titleEn) + '</div>' +
-                '<div class="setting-row">' +
-                  '<label>Session timer · Sitzungsdauer</label>' +
-                  '<div class="duration-pills">' +
-                    [5, 10, 15, 0].map(function (m) {
-                      const active = modalDurationMinutes === m ? 'active' : '';
-                      return '<button type="button" class="dur-pill ' + active + '" data-sheet-min="' + m + '">' +
-                        (m === 0 ? 'Untimed' : (m + ' min')) + '</button>';
-                    }).join('') +
-                  '</div>' +
-                '</div>' +
-                '<button id="sheet-start-mixed" type="button" class="btn btn-primary btn-block">' +
-                  escapeHtml(ctaLabel) +
-                '</button>' +
-                '<div class="module-btn-list">' +
-                  '<button type="button" class="module-btn" data-start-mode="vocab">' +
-                    '<div><strong>Flashcards · Vokabeln</strong><small class="tabular">' + st.vocabMastered + '/' + st.vocabTotal + ' mastered' + (st.vocabDue > 0 ? ' · ' + st.vocabDue + ' due now' : '') + '</small></div>' +
-                    '<span aria-hidden="true">→</span>' +
-                  '</button>' +
-                  '<button type="button" class="module-btn" data-start-mode="cloze">' +
-                    '<div><strong>Mini Cloze · Lückentext</strong><small class="tabular">' + st.clozeSolved + '/' + st.clozeTotal + ' completed</small></div>' +
-                    '<span aria-hidden="true">→</span>' +
-                  '</button>' +
-                  '<button type="button" class="module-btn" data-start-mode="grammar">' +
-                    '<div><strong>Grammar Quiz · Grammatik</strong><small class="tabular">' + st.grammarSolved + '/' + st.grammarTotal + ' solved' + (st.grammarAccuracyPct !== null ? ' · ' + st.grammarAccuracyPct + '% acc' : '') + '</small></div>' +
-                    '<span aria-hidden="true">→</span>' +
-                  '</button>' +
-                '</div>' +
-                '<button id="sheet-close-btn" type="button" class="btn btn-secondary btn-block btn-sm" style="margin-top:12px;">Close · Schließen</button>' +
-              '</div>' +
-            '</div>';
-
-          document.getElementById('chapter-sheet-backdrop').addEventListener('click', function (e) {
-            if (e.target.id === 'chapter-sheet-backdrop') closeModal();
-          });
-          document.getElementById('sheet-close-btn').addEventListener('click', closeModal);
-          root.querySelectorAll('[data-sheet-min]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              modalDurationMinutes = Number(btn.dataset.sheetMin);
-              renderSheet();
-            });
-          });
-          document.getElementById('sheet-start-mixed').addEventListener('click', function () {
-            closeModal();
-            startNewSession(chapterId, 'mixed', modalDurationMinutes);
-          });
-          root.querySelectorAll('[data-start-mode]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              closeModal();
-              startNewSession(chapterId, btn.dataset.startMode, modalDurationMinutes);
-            });
-          });
         }
-        renderSheet();
+
+        updateDurationSelectionUI();
+
+        document.getElementById('chapter-sheet-backdrop').addEventListener('click', function (e) {
+          if (e.target.id === 'chapter-sheet-backdrop') closeModal();
+        });
+        document.getElementById('sheet-close-btn').addEventListener('click', closeModal);
+        durationButtons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            modalDurationMinutes = Number(btn.dataset.sheetMin);
+            updateDurationSelectionUI();
+          });
+        });
+        startMixedBtn.addEventListener('click', function () {
+          closeModal();
+          startNewSession(chapterId, 'mixed', modalDurationMinutes);
+        });
+        root.querySelectorAll('[data-start-mode]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            closeModal();
+            startNewSession(chapterId, btn.dataset.startMode, modalDurationMinutes);
+          });
+        });
       }
 
       /* =========================================================
@@ -4798,8 +4822,7 @@
       /* =========================================================
          14. STUDY SESSION ENGINE & TIMER LIFECYCLE
          ========================================================= */
-      function startNewSession(chapterId, mode, durationMinutes) {
-        TTS.unlock();
+      function startNewSession(chapterId, mode, durationMinutes, options) {
         const now = Date.now();
         const queue = buildSessionQueue({
           chapters: chapters,
@@ -4813,6 +4836,31 @@
           showToast('No items available in this mode yet.', 'error');
           return;
         }
+
+        if (!(options && options.forceReplace) && hasInProgressSession()) {
+          const sess = state.activeSession;
+          const summaryBoxHtml =
+            '<div class="inline-notice info" style="margin-bottom:14px;">' +
+              '<strong>Current · Aktuell:</strong> ' + escapeHtml(getChapterDisplayName(sess.chapterId, sess.mode)) +
+              '<div class="tabular" style="margin-top:3px;font-size:12px;">' +
+                escapeHtml(formatSessionSummaryMeta(sess)) +
+              '</div>' +
+            '</div>';
+          openConfirmModal({
+            title: 'Replace Session in Progress? · Laufende Sitzung ersetzen?',
+            message: 'You have an unfinished study session. Starting a new one will discard its remaining queue and timer. Your already-rated words and completed exercises stay saved.',
+            bodyHtml: summaryBoxHtml,
+            cancelLabel: 'Keep Current · Behalten',
+            confirmLabel: 'Start New · Neu starten',
+            danger: true,
+            onConfirm: function () {
+              startNewSession(chapterId, mode, durationMinutes, { forceReplace: true });
+            }
+          });
+          return;
+        }
+
+        TTS.unlock();
 
         const mins = Number(durationMinutes);
         const untimed = mins === 0;

@@ -422,3 +422,25 @@ test('TTS prefers de-DE quality voices and strips (Pl.) when reading plural noun
   assert.equal(DF.TTS.formatVocabSpeech({ article: 'der', word: 'Name' }), 'der Name');
   assert.equal(DF.TTS.formatVocabSpeech({ article: '', word: 'kommen' }), 'kommen');
 });
+
+test('SRS predictRatingLabels uses unified X/3 · interval format across all states', () => {
+  const unifiedPattern = /^[0-3]\/3 · (Now|\+\d+[hd])$/;
+  const cases = [
+    { rec: { masteryCount: 0, reviewCount: 0, lapseCount: 0, status: 'new' }, reason: null, expected: { forgot: '0/3 · Now', fuzzy: '0/3 · +4h', mastered: '1/3 · +12h' } },
+    { rec: { masteryCount: 1, reviewCount: 1, lapseCount: 0, status: 'learning' }, reason: null, expected: { forgot: '0/3 · Now', fuzzy: '1/3 · +4h', mastered: '2/3 · +2d' } },
+    { rec: { masteryCount: 2, reviewCount: 2, lapseCount: 0, status: 'learning' }, reason: null, expected: { forgot: '0/3 · Now', fuzzy: '1/3 · +4h', mastered: '3/3 · +7d' } },
+    { rec: { masteryCount: 3, reviewCount: 3, lapseCount: 0, status: 'mastered', consolidationLevel: 0 }, reason: null, expected: { forgot: '0/3 · Now', fuzzy: '1/3 · +4h', mastered: '3/3 · +14d' } },
+    { rec: { masteryCount: 3, reviewCount: 4, lapseCount: 0, status: 'mastered', consolidationLevel: 1 }, reason: null, expected: { forgot: '0/3 · Now', fuzzy: '1/3 · +4h', mastered: '3/3 · +30d' } },
+    { rec: { masteryCount: 0, reviewCount: 2, lapseCount: 1, status: 'learning' }, reason: 'forgot', expected: { forgot: '0/3 · Now', fuzzy: '0/3 · +4h', mastered: '0/3 · +12h' } },
+    { rec: { masteryCount: 1, reviewCount: 3, lapseCount: 0, status: 'learning' }, reason: 'fuzzy', expected: { forgot: '0/3 · Now', fuzzy: '1/3 · +4h', mastered: '1/3 · +4h' } }
+  ];
+
+  for (const c of cases) {
+    const labels = DF.SRS.predictRatingLabels(c.rec, c.reason);
+    assert.deepEqual({ ...labels }, c.expected);
+    for (const val of Object.values(labels)) {
+      assert.match(val, unifiedPattern);
+      assert.doesNotMatch(val, /cards|→|Check/);
+    }
+  }
+});
