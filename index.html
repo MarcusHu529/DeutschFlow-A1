@@ -5615,14 +5615,27 @@
          8C. LOCAL IN-MEMORY SHADOWING RECORDER (MediaRecorder API)
          ========================================================= */
       function createShadowingRecorder() {
+        const SHADOWING_AUDIO_CONSTRAINTS = {
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            channelCount: 1
+          }
+        };
+        const DEFAULT_MIC_WARMUP_MS = 200;
+
         let mediaRecorder = null;
         let activeStream = null;
         let chunks = [];
         let maxTimerId = null;
+        let warmupTimerId = null;
         let startedAt = 0;
         let currentAudio = null;
         let pendingCancel = false;
         let starting = false;
+        let cleanupGen = 0;
+        let decodeAudioCtx = null;
         const objectUrls = new Map();
 
         function isSupported() {
@@ -5647,7 +5660,230 @@
           return '';
         }
 
+        function requestMicStream() {
+          return navigator.mediaDevices.getUserMedia(SHADOWING_AUDIO_CONSTRAINTS).catch(function (err) {
+            const name = err && err.name;
+            if (name === 'OverconstrainedError' || name === 'TypeError') {
+              return navigator.mediaDevices.getUserMedia({ audio: true });
+            }
+            throw err;
+          });
+        }
+
+        function clampNum(val, min, max) {
+          return val < min ? min : (val > max ? max : val);
+        }
+
+        function levelShadowingSamples(rawSamples, sampleRate) {
+          const len = rawSamples ? rawSamples.length : 0;
+          if (len === 0) return new Float32Array(0);
+          const sr = (typeof sampleRate === 'number' && sampleRate > 0) ? sampleRate : 44100;
+
+          let sum = 0;
+          for (let i = 0; i < len; i += 1) {
+            const v = rawSamples[i];
+            sum += (typeof v === 'number' && isFinite(v)) ? v : 0;
+          }
+          const mean = sum / len;
+
+          const centered = new Float32Array(len);
+          let globalPeak = 0;
+          for (let i = 0; i < len; i += 1) {
+            const v = rawSamples[i];
+            const c = ((typeof v === 'number' && isFinite(v)) ? v : 0) - mean;
+            centered[i] = c;
+            const a = c < 0 ? -c : c;
+            if (a > globalPeak) globalPeak = a;
+          }
+          if (globalPeak < 0.001) {
+            return centered;
+          }
+
+          const winSize = Math.max(1, Math.round(sr * 0.05));
+          const hopSize = Math.max(1, Math.round(sr * 0.025));
+          const frameRms = [];
+          if (len <= winSize) {
+            let sq = 0;
+            for (let i = 0; i < len; i += 1) sq += centered[i] * centered[i];
+            frameRms.push(Math.sqrt(sq / len));
+          } else {
+            for (let start = 0; start < len; start += hopSize) {
+              const end = Math.min(len, start + winSize);
+              let sq = 0;
+              for (let i = start; i < end; i += 1) sq += centered[i] * centered[i];
+              frameRms.push(Math.sqrt(sq / Math.max(1, end - start)));
+            }
+          }
+
+          const sorted = frameRms.slice().sort(function (a, b) { return a - b; });
+          const noiseFloor = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.05))];
+          const loudSpeechRms = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.90))];
+          if (loudSpeechRms < 0.002) {
+            return centered;
+          }
+
+          const speechThreshold = Math.max(0.0035, noiseFloor * 2.2, loudSpeechRms * 0.04);
+          const targetRms = 0.16;
+          const minSpeechGain = 0.4;
+          const maxSpeechGain = 10.0;
+          const baseGain = clampNum(targetRms / loudSpeechRms, minSpeechGain, 3.0);
+          const silenceGain = Math.min(baseGain, 1.5);
+
+          const numFrames = frameRms.length;
+          const gains = new Float32Array(numFrames);
+          for (let f = 0; f < numFrames; f += 1) {
+            gains[f] = frameRms[f] >= speechThreshold
+              ? clampNum(targetRms / frameRms[f], minSpeechGain, maxSpeechGain)
+              : silenceGain;
+          }
+
+          // Zero-phase temporal smoothing so gain is elevated at speech onset with no attack lag
+          const alpha = 0.25;
+          for (let f = 1; f < numFrames; f += 1) {
+            gains[f] = gains[f - 1] + alpha * (gains[f] - gains[f - 1]);
+          }
+          for (let f = numFrames - 2; f >= 0; f -= 1) {
+            gains[f] = gains[f + 1] + alpha * (gains[f] - gains[f + 1]);
+          }
+
+          const out = new Float32Array(len);
+          let outPeak = 0;
+          for (let i = 0; i < len; i += 1) {
+            const pos = clampNum((i - winSize * 0.5) / hopSize, 0, numFrames - 1);
+            const idx0 = Math.floor(pos);
+            const idx1 = Math.min(numFrames - 1, idx0 + 1);
+            const frac = pos - idx0;
+            const g = gains[idx0] * (1 - frac) + gains[idx1] * frac;
+            let y = centered[i] * g;
+            const absY = y < 0 ? -y : y;
+            if (absY > 0.85) {
+              const sign = y < 0 ? -1 : 1;
+              y = sign * (0.85 + 0.07 * Math.tanh((absY - 0.85) / 0.07));
+            }
+            out[i] = y;
+            const finalAbs = y < 0 ? -y : y;
+            if (finalAbs > outPeak) outPeak = finalAbs;
+          }
+
+          if (outPeak > 0.95) {
+            const scale = 0.92 / outPeak;
+            for (let i = 0; i < len; i += 1) out[i] *= scale;
+          }
+          return out;
+        }
+
+        function writeAscii(view, offset, str) {
+          for (let i = 0; i < str.length; i += 1) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        function encodeMonoWavBlob(samples, sampleRate) {
+          const len = samples ? samples.length : 0;
+          const sr = (typeof sampleRate === 'number' && sampleRate > 0) ? Math.round(sampleRate) : 44100;
+          const buffer = new ArrayBuffer(44 + len * 2);
+          const view = new DataView(buffer);
+
+          writeAscii(view, 0, 'RIFF');
+          view.setUint32(4, 36 + len * 2, true);
+          writeAscii(view, 8, 'WAVE');
+          writeAscii(view, 12, 'fmt ');
+          view.setUint32(16, 16, true);      // PCM chunk size
+          view.setUint16(20, 1, true);       // PCM format
+          view.setUint16(22, 1, true);       // Mono
+          view.setUint32(24, sr, true);      // Sample rate
+          view.setUint32(28, sr * 2, true);  // Byte rate
+          view.setUint16(32, 2, true);       // Block align
+          view.setUint16(34, 16, true);      // Bits per sample
+          writeAscii(view, 36, 'data');
+          view.setUint32(40, len * 2, true);
+
+          let offset = 44;
+          for (let i = 0; i < len; i += 1) {
+            const s = clampNum((typeof samples[i] === 'number' && isFinite(samples[i])) ? samples[i] : 0, -1, 1);
+            view.setInt16(offset, s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7FFF), true);
+            offset += 2;
+          }
+          return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function getDecodeAudioContext() {
+          if (typeof window === 'undefined') return null;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (typeof AudioCtx !== 'function') return null;
+          if (!decodeAudioCtx || decodeAudioCtx.state === 'closed') {
+            try {
+              decodeAudioCtx = new AudioCtx();
+            } catch (_err) {
+              return null;
+            }
+          }
+          return decodeAudioCtx;
+        }
+
+        function readBlobAsArrayBuffer(blob) {
+          if (blob && typeof blob.arrayBuffer === 'function') {
+            return blob.arrayBuffer();
+          }
+          if (typeof FileReader === 'function') {
+            return new Promise(function (resolve, reject) {
+              const reader = new FileReader();
+              reader.onload = function () { resolve(reader.result); };
+              reader.onerror = function () { reject(reader.error || new Error('FileReader failed')); };
+              reader.readAsArrayBuffer(blob);
+            });
+          }
+          return Promise.reject(new Error('Blob reading unavailable'));
+        }
+
+        function decodeAudioBuffer(ctx, arrayBuf) {
+          return new Promise(function (resolve, reject) {
+            try {
+              const maybePromise = ctx.decodeAudioData(arrayBuf, resolve, reject);
+              if (maybePromise && typeof maybePromise.then === 'function') {
+                maybePromise.then(resolve, reject);
+              }
+            } catch (err) {
+              reject(err);
+            }
+          });
+        }
+
+        function normalizeRecordedBlob(rawBlob) {
+          const fallback = { blob: rawBlob, mimeType: (rawBlob && rawBlob.type) || 'audio/mp4' };
+          const ctx = getDecodeAudioContext();
+          if (!ctx || !rawBlob) return Promise.resolve(fallback);
+          return readBlobAsArrayBuffer(rawBlob)
+            .then(function (buf) { return decodeAudioBuffer(ctx, buf); })
+            .then(function (audioBuffer) {
+              const chCount = audioBuffer.numberOfChannels || 1;
+              const len = audioBuffer.length || 0;
+              if (len === 0) return fallback;
+              let mono;
+              if (chCount <= 1) {
+                mono = audioBuffer.getChannelData(0);
+              } else {
+                mono = new Float32Array(len);
+                for (let ch = 0; ch < chCount; ch += 1) {
+                  const data = audioBuffer.getChannelData(ch);
+                  for (let i = 0; i < len; i += 1) mono[i] += data[i];
+                }
+                for (let i = 0; i < len; i += 1) mono[i] /= chCount;
+              }
+              const leveled = levelShadowingSamples(mono, audioBuffer.sampleRate);
+              const wavBlob = encodeMonoWavBlob(leveled, audioBuffer.sampleRate);
+              return { blob: wavBlob, mimeType: 'audio/wav' };
+            })
+            .catch(function () {
+              return fallback;
+            });
+        }
+
         function releaseStream() {
+          if (warmupTimerId) {
+            clearTimeout(warmupTimerId);
+            warmupTimerId = null;
+          }
           if (maxTimerId) {
             clearTimeout(maxTimerId);
             maxTimerId = null;
@@ -5680,6 +5916,11 @@
           if (starting) {
             pendingCancel = true;
           }
+          if (warmupTimerId) {
+            clearTimeout(warmupTimerId);
+            warmupTimerId = null;
+            pendingCancel = true;
+          }
           if (mediaRecorder && mediaRecorder.state === 'recording') {
             try { mediaRecorder.stop(); } catch (_err) { releaseStream(); }
           } else {
@@ -5692,6 +5933,9 @@
           const onStop = opts && opts.onStop;
           const onError = opts && opts.onError;
           const slotKey = (opts && opts.slotKey) || 'default';
+          const warmupMs = (opts && typeof opts.warmupMs === 'number' && opts.warmupMs >= 0)
+            ? opts.warmupMs
+            : DEFAULT_MIC_WARMUP_MS;
 
           if (!isSupported()) {
             if (onError) onError('Microphone recording is unavailable in this browser.');
@@ -5703,11 +5947,14 @@
           pendingCancel = false;
           starting = true;
           chunks = [];
+          const runGen = cleanupGen;
 
-          return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+          function beginCapture(stream) {
             starting = false;
-            if (pendingCancel) {
+            warmupTimerId = null;
+            if (pendingCancel || runGen !== cleanupGen) {
               try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_err) { /* ignore */ }
+              activeStream = null;
               pendingCancel = false;
               return false;
             }
@@ -5742,11 +5989,25 @@
                 return;
               }
               try {
-                const blob = new Blob(recordedChunks, { type: chosenMime });
-                revokeSlot(slotKey);
-                const url = URL.createObjectURL(blob);
-                objectUrls.set(slotKey, url);
-                if (onStop) onStop({ url: url, durationMs: durationMs, mimeType: chosenMime, slotKey: slotKey });
+                const rawBlob = new Blob(recordedChunks, { type: chosenMime });
+                normalizeRecordedBlob(rawBlob).then(function (normalized) {
+                  if (runGen !== cleanupGen) return;
+                  try {
+                    revokeSlot(slotKey);
+                    const url = URL.createObjectURL(normalized.blob);
+                    objectUrls.set(slotKey, url);
+                    if (onStop) {
+                      onStop({
+                        url: url,
+                        durationMs: durationMs,
+                        mimeType: normalized.mimeType,
+                        slotKey: slotKey
+                      });
+                    }
+                  } catch (_err) {
+                    if (onError) onError('Could not prepare audio playback.');
+                  }
+                });
               } catch (_err) {
                 if (onError) onError('Could not prepare audio playback.');
               }
@@ -5758,6 +6019,24 @@
             }, 20000);
             if (onStart) onStart();
             return true;
+          }
+
+          return requestMicStream().then(function (stream) {
+            if (pendingCancel || runGen !== cleanupGen) {
+              starting = false;
+              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_err) { /* ignore */ }
+              pendingCancel = false;
+              return false;
+            }
+            activeStream = stream;
+            if (warmupMs <= 0) {
+              return beginCapture(stream);
+            }
+            return new Promise(function (resolve) {
+              warmupTimerId = setTimeout(function () {
+                resolve(beginCapture(stream));
+              }, warmupMs);
+            });
           }).catch(function (err) {
             starting = false;
             releaseStream();
@@ -5777,6 +6056,8 @@
           stopPlayback();
           try {
             const audio = new Audio(url);
+            audio.volume = 1.0;
+            audio.playsInline = true;
             currentAudio = audio;
             audio.onended = function () {
               if (currentAudio === audio) currentAudio = null;
@@ -5802,6 +6083,7 @@
         }
 
         function cleanup() {
+          cleanupGen += 1;
           pendingCancel = true;
           stopPlayback();
           stopRecording();
@@ -5816,6 +6098,9 @@
         }
 
         return {
+          AUDIO_CONSTRAINTS: SHADOWING_AUDIO_CONSTRAINTS,
+          levelShadowingSamples: levelShadowingSamples,
+          encodeMonoWavBlob: encodeMonoWavBlob,
           isSupported: isSupported,
           pickSupportedMimeType: pickSupportedMimeType,
           startRecording: startRecording,
@@ -6222,12 +6507,48 @@
         let recordedUrl = null;
         let recordedDurationMs = 0;
         let isHolding = false;
+        let isPreparing = false;
         let pressStartedAt = 0;
         let isActiveRec = false;
         let statusText = Shadowing.isSupported()
           ? 'Hold to record (or tap to start/stop). Stored locally in memory only.'
           : 'Microphone recording is unavailable in this browser. Open in Safari/Chrome over HTTPS to shadow.';
         let statusError = false;
+
+        function handleRelease(e) {
+          removeWindowPointerListeners();
+          if (!isHolding) return;
+          if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+          isHolding = false;
+          // If user held >= 350ms, treat as hold-to-record and stop on release;
+          // quick tap (< 350ms) stays recording until tapped again.
+          if (Date.now() - pressStartedAt >= 350 && isActiveRec) {
+            Shadowing.stopRecording();
+          }
+        }
+
+        function handleCancel(e) {
+          removeWindowPointerListeners();
+          if (!isHolding) return;
+          if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+          isHolding = false;
+          // Only stop when actively recording so a permission prompt isn't aborted
+          if (isActiveRec) {
+            Shadowing.stopRecording();
+          }
+        }
+
+        function addWindowPointerListeners() {
+          if (typeof window === 'undefined') return;
+          window.addEventListener('pointerup', handleRelease);
+          window.addEventListener('pointercancel', handleCancel);
+        }
+
+        function removeWindowPointerListeners() {
+          if (typeof window === 'undefined') return;
+          window.removeEventListener('pointerup', handleRelease);
+          window.removeEventListener('pointercancel', handleCancel);
+        }
 
         function renderControls() {
           const nativeBtns = includeNativeButtons
@@ -6271,19 +6592,32 @@
                 Shadowing.stopRecording();
                 return;
               }
+              if (isPreparing) return;
               TTS.stop();
               Shadowing.stopPlayback();
               isHolding = true;
+              isPreparing = true;
               pressStartedAt = Date.now();
+              statusError = false;
+              statusText = 'Preparing mic…';
+              const statusEl = containerEl.querySelector('.shadow-status');
+              if (statusEl) {
+                statusEl.textContent = statusText;
+                statusEl.classList.remove('error');
+              }
+              addWindowPointerListeners();
               Shadowing.startRecording({
                 slotKey: slotKey,
                 onStart: function () {
+                  isPreparing = false;
                   isActiveRec = true;
                   statusError = false;
-                  statusText = 'Recording locally… release (or tap Stop) to finish.';
+                  statusText = 'Recording… speak now! Release (or tap Stop) to finish.';
                   renderControls();
                 },
                 onStop: function (res) {
+                  removeWindowPointerListeners();
+                  isPreparing = false;
                   isActiveRec = false;
                   isHolding = false;
                   recordedUrl = res.url;
@@ -6293,6 +6627,8 @@
                   renderControls();
                 },
                 onError: function (msg) {
+                  removeWindowPointerListeners();
+                  isPreparing = false;
                   isActiveRec = false;
                   isHolding = false;
                   statusError = true;
@@ -6301,18 +6637,6 @@
                 }
               });
             });
-            function handleRelease(e) {
-              if (!isHolding) return;
-              e.stopPropagation();
-              isHolding = false;
-              // If user held >= 350ms, treat as hold-to-record and stop on release;
-              // quick tap (< 350ms) stays recording until tapped again.
-              if (Date.now() - pressStartedAt >= 350 && isActiveRec) {
-                Shadowing.stopRecording();
-              }
-            }
-            holdBtn.addEventListener('pointerup', handleRelease);
-            holdBtn.addEventListener('pointercancel', handleRelease);
           }
 
           const mineBtn = containerEl.querySelector('[data-sh-mine]');

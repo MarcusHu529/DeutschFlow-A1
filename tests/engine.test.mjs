@@ -945,3 +945,176 @@ test('SRS.recordArticleDrillMiss updates due, lapse, and resets mastered nouns i
   assert.deepEqual(Array.from(hardQueue, (q) => q.itemId), ['ch02_v08']);
 });
 
+test('Shadowing.AUDIO_CONSTRAINTS disables WebRTC AEC, NS, and AGC for immediate onset capture', () => {
+  const c = DF.Shadowing.AUDIO_CONSTRAINTS;
+  assert.equal(c.audio.echoCancellation, false);
+  assert.equal(c.audio.noiseSuppression, false);
+  assert.equal(c.audio.autoGainControl, false);
+  assert.equal(c.audio.channelCount, 1);
+});
+
+test('Shadowing.levelShadowingSamples evens quiet first-2s speech with normal speech without boosting silence', () => {
+  const sr = 16000;
+  const total = sr * 4;
+  const input = new Float32Array(total);
+  const fillNoise = (start, end, amp) => {
+    for (let i = start; i < end; i += 1) {
+      input[i] = amp * Math.sin(2 * Math.PI * 63 * i / sr);
+    }
+  };
+  const fillTone = (start, end, amp) => {
+    for (let i = start; i < end; i += 1) {
+      input[i] = amp * Math.sin(2 * Math.PI * 220 * i / sr);
+    }
+  };
+  const rms = (arr, start, end) => {
+    let sq = 0;
+    for (let i = start; i < end; i += 1) sq += arr[i] * arr[i];
+    return Math.sqrt(sq / (end - start));
+  };
+
+  // 0.25s noise, 1.75s quiet speech (0.02), 0.2s pause, 1.6s normal speech (0.20), 0.2s tail noise
+  fillNoise(0, 4000, 0.002);
+  fillTone(4000, 32000, 0.02);
+  fillNoise(32000, 35200, 0.002);
+  fillTone(35200, 60800, 0.20);
+  fillNoise(60800, 64000, 0.002);
+
+  const out = DF.Shadowing.levelShadowingSamples(input, sr);
+  assert.equal(out.length, input.length);
+
+  let maxAbs = 0;
+  for (let i = 0; i < out.length; i += 1) {
+    assert.equal(Number.isFinite(out[i]), true, `Sample ${i} must be finite`);
+    const a = Math.abs(out[i]);
+    if (a > maxAbs) maxAbs = a;
+  }
+  assert.ok(maxAbs <= 0.93, `Peak ${maxAbs} exceeded limiter cap`);
+
+  const quietRms = rms(out, 5000, 31000);
+  const normalRms = rms(out, 36200, 59800);
+  const headNoiseRms = rms(out, 0, 3500);
+  const tailNoiseRms = rms(out, 61300, 64000);
+  const ratio = quietRms / normalRms;
+
+  assert.ok(quietRms >= 0.11 && quietRms <= 0.22, `quietRms=${quietRms} out of range`);
+  assert.ok(normalRms >= 0.11 && normalRms <= 0.22, `normalRms=${normalRms} out of range`);
+  assert.ok(ratio >= 0.75 && ratio <= 1.35, `ratio=${ratio} out of range`);
+  assert.ok(headNoiseRms < 0.02, `headNoiseRms=${headNoiseRms} too loud`);
+  assert.ok(tailNoiseRms < 0.02, `tailNoiseRms=${tailNoiseRms} too loud`);
+
+  // Near-silence must NOT be amplified into loud noise
+  const silent = new Float32Array(sr);
+  for (let i = 0; i < sr; i += 1) silent[i] = 0.0002 * Math.sin(2 * Math.PI * 100 * i / sr);
+  const silentOut = DF.Shadowing.levelShadowingSamples(silent, sr);
+  assert.ok(rms(silentOut, 0, sr) < 0.001, 'Near-silent buffer must stay quiet');
+});
+
+test('Shadowing.encodeMonoWavBlob produces a valid 16-bit mono RIFF/WAVE blob', async () => {
+  const samples = new Float32Array([0, 0.5, -0.5, 1.0, -1.0]);
+  const blob = DF.Shadowing.encodeMonoWavBlob(samples, 16000);
+  assert.equal(blob.type, 'audio/wav');
+  assert.equal(blob.size, 44 + samples.length * 2);
+
+  const buf = await blob.arrayBuffer();
+  const view = new DataView(buf);
+  const ascii = (offset, len) => String.fromCharCode(...new Uint8Array(buf, offset, len));
+  assert.equal(ascii(0, 4), 'RIFF');
+  assert.equal(view.getUint32(4, true), 36 + samples.length * 2);
+  assert.equal(ascii(8, 4), 'WAVE');
+  assert.equal(ascii(12, 4), 'fmt ');
+  assert.equal(view.getUint16(20, true), 1);
+  assert.equal(view.getUint16(22, true), 1);
+  assert.equal(view.getUint32(24, true), 16000);
+  assert.equal(view.getUint16(34, true), 16);
+  assert.equal(ascii(36, 4), 'data');
+  assert.equal(view.getUint32(40, true), samples.length * 2);
+  assert.equal(view.getInt16(44, true), 0);
+  assert.equal(view.getInt16(46, true), 16384);
+  assert.equal(view.getInt16(48, true), -16384);
+  assert.equal(view.getInt16(50, true), 32767);
+  assert.equal(view.getInt16(52, true), -32768);
+});
+
+test('Shadowing.startRecording passes raw audio constraints and falls back only on OverconstrainedError', async () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch);
+
+  function loadWithMic(getUserMediaImpl) {
+    const calls = [];
+    class FakeMediaRecorder {
+      static isTypeSupported() { return false; }
+      constructor(stream) {
+        this.stream = stream;
+        this.state = 'inactive';
+        this.mimeType = 'audio/mp4';
+      }
+      start() { this.state = 'recording'; }
+      stop() { this.state = 'inactive'; if (this.onstop) this.onstop(); }
+    }
+    const fakeStream = { getTracks: () => [{ stop: () => {} }] };
+    const sandbox = {
+      window: {
+        localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+        MediaRecorder: FakeMediaRecorder
+      },
+      navigator: {
+        mediaDevices: {
+          getUserMedia: (constraints) => {
+            calls.push(constraints);
+            return getUserMediaImpl(constraints, fakeStream, calls.length);
+          }
+        }
+      },
+      console, Date, Math, JSON, Set, Map, Array, Object, Number, String, Boolean,
+      Error, RegExp, Promise, Blob, Float32Array, ArrayBuffer, DataView,
+      setTimeout, clearTimeout, setInterval, clearInterval
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(scriptMatch[1], sandbox, { filename: 'index.html' });
+    return { shadowing: sandbox.window.DeutschFlow.Shadowing, calls };
+  }
+
+  // Case 1: Primary raw constraints succeed on first try
+  const okCase = loadWithMic((_c, stream) => Promise.resolve(stream));
+  const startedOk = await okCase.shadowing.startRecording({ warmupMs: 0 });
+  assert.equal(startedOk, true);
+  assert.equal(okCase.calls.length, 1);
+  assert.equal(okCase.calls[0].audio.echoCancellation, false);
+  assert.equal(okCase.calls[0].audio.noiseSuppression, false);
+  assert.equal(okCase.calls[0].audio.autoGainControl, false);
+  okCase.shadowing.cleanup();
+
+  // Case 2: OverconstrainedError falls back to { audio: true }
+  const fallbackCase = loadWithMic((_c, stream, attempt) => {
+    if (attempt === 1) {
+      const err = new Error('Unsupported constraint');
+      err.name = 'OverconstrainedError';
+      return Promise.reject(err);
+    }
+    return Promise.resolve(stream);
+  });
+  const startedFallback = await fallbackCase.shadowing.startRecording({ warmupMs: 0 });
+  assert.equal(startedFallback, true);
+  assert.equal(fallbackCase.calls.length, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(fallbackCase.calls[1])), { audio: true });
+  fallbackCase.shadowing.cleanup();
+
+  // Case 3: NotAllowedError does NOT retry
+  let errMsg = '';
+  const deniedCase = loadWithMic(() => {
+    const err = new Error('Denied');
+    err.name = 'NotAllowedError';
+    return Promise.reject(err);
+  });
+  const startedDenied = await deniedCase.shadowing.startRecording({
+    warmupMs: 0,
+    onError: (m) => { errMsg = m; }
+  });
+  assert.equal(startedDenied, false);
+  assert.equal(deniedCase.calls.length, 1);
+  assert.match(errMsg, /permission denied/i);
+});
+
+
