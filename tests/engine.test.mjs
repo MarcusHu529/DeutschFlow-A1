@@ -827,3 +827,121 @@ test('Validator derives multi-blank grammar fullSentenceDe, filters unresolvable
     ['Wir treffen uns am Samstag um 14 Uhr.', 'Der Unterricht fängt um 8:30 Uhr an.']
   );
 });
+
+test('UI hides scrollbars globally, shows only Forgot/Fuzzy/Mastered on rating dock, and suppresses rating toasts', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(html, /scrollbar-width:\s*none;/);
+  assert.match(html, /-ms-overflow-style:\s*none;/);
+  assert.match(html, /\*::-webkit-scrollbar[\s\S]*?display:\s*none;/);
+  assert.match(html, /\.vocab-search-input\s*\{[\s\S]*?font-size:\s*16px;/);
+
+  const dockMatch = html.match(/dock\.innerHTML\s*=\s*'<div class="rating-grid">'([\s\S]*?)'<\/div>';/);
+  assert.ok(dockMatch, 'Expected rating-grid markup inside renderFlashcardExercise');
+  const dockSnippet = dockMatch[1];
+  assert.match(dockSnippet, />Forgot</);
+  assert.match(dockSnippet, />Fuzzy</);
+  assert.match(dockSnippet, />Mastered</);
+  assert.doesNotMatch(dockSnippet, /r-de|r-sub|Vergessen|Unsicher|Gewusst|predictRatingLabels/);
+
+  const handlerMatch = html.match(/function handleVocabRating\([\s\S]*?\n      \}/);
+  assert.ok(handlerMatch, 'Expected handleVocabRating function');
+  assert.doesNotMatch(handlerMatch[0], /showToast\(/);
+});
+
+test('SessionEngine.filterVocabularyEntries supports German, English, plural, umlaut-folding, chapter, and status filters', () => {
+  const now = 1_700_000_000_000;
+  const entries = [];
+  for (const ch of DF.BUILTIN_CHAPTERS) {
+    for (const v of ch.vocab) {
+      const rec = DF.SRS.getDefaultRecord();
+      if (v.word === 'Frühstück') {
+        rec.masteryCount = 3;
+        rec.reviewCount = 3;
+        rec.status = 'mastered';
+        rec.nextReviewAt = now + 7 * DF.SRS.DAY_MS;
+      } else if (v.word === 'Tisch') {
+        rec.masteryCount = 0;
+        rec.reviewCount = 1;
+        rec.lapseCount = 1;
+        rec.status = 'learning';
+        rec.nextReviewAt = now - 1000;
+      }
+      entries.push({ vocab: v, chapter: ch, rec });
+    }
+  }
+
+  const byWord = (q, filter = 'all') =>
+    Array.from(DF.SessionEngine.filterVocabularyEntries(entries, filter, q, now), (e) => e.vocab.word);
+
+  assert.deepEqual(byWord('Tisch'), ['Tisch']);
+  assert.deepEqual(byWord('der Name'), ['Name']);
+  assert.deepEqual(byWord('coffee'), ['Kaffee', 'Morgen']);
+  assert.deepEqual(byWord('delicious'), ['lecker']);
+  assert.deepEqual(byWord('Städte'), ['Stadt']);
+  assert.deepEqual(byWord('Fruehstueck'), ['Frühstück']);
+  assert.deepEqual(byWord('fruhstuck'), ['Frühstück']);
+  assert.deepEqual(byWord('heissen'), ['heißen']);
+  assert.equal(byWord('Ch 2').length, 12);
+  assert.deepEqual(byWord('tisch', 'due'), ['Tisch']);
+  assert.deepEqual(byWord('tisch', 'lapsed'), ['Tisch']);
+  assert.deepEqual(byWord('fruhstuck', 'mastered'), ['Frühstück']);
+  assert.deepEqual(byWord('fruhstuck', 'due'), []);
+  assert.deepEqual(byWord('zzzznotaword'), []);
+});
+
+test('SRS.recordArticleDrillMiss updates due, lapse, and resets mastered nouns into Review', () => {
+  const now = 1_700_000_000_000;
+
+  // Missing a brand-new noun marks it lapsed and immediately due
+  const missedNew = DF.SRS.recordArticleDrillMiss(undefined, now);
+  assert.equal(missedNew.masteryCount, 0);
+  assert.equal(missedNew.reviewCount, 1);
+  assert.equal(missedNew.lapseCount, 1);
+  assert.equal(missedNew.status, 'learning');
+  assert.equal(missedNew.nextReviewAt, now);
+  assert.equal(DF.SRS.isWordDue(missedNew, now), true);
+
+  // Missing a 3/3 mastered noun resets mastery and brings it back into Due & Hard Review
+  const masteredRec = {
+    masteryCount: 3,
+    reviewCount: 4,
+    lapseCount: 0,
+    status: 'mastered',
+    lastReviewedAt: now - DF.SRS.DAY_MS,
+    nextReviewAt: now + 7 * DF.SRS.DAY_MS,
+    consolidationLevel: 1
+  };
+  const missedMastered = DF.SRS.recordArticleDrillMiss(masteredRec, now);
+  assert.equal(missedMastered.masteryCount, 0);
+  assert.equal(missedMastered.reviewCount, 5);
+  assert.equal(missedMastered.lapseCount, 1);
+  assert.equal(missedMastered.status, 'learning');
+  assert.equal(missedMastered.consolidationLevel, 0);
+  assert.equal(missedMastered.nextReviewAt, now);
+
+  const testState = {
+    srs: { ch02_v08: missedMastered }, // der Tisch
+    exerciseProgress: { cloze: {}, grammar: {} }
+  };
+  const stats = DF.computeGlobalStats(DF.BUILTIN_CHAPTERS, testState, now);
+  assert.equal(stats.dueVocab, 1);
+  assert.equal(stats.lapsedWords, 1);
+  assert.equal(stats.hardCount, 1);
+
+  const dueQueue = DF.SessionEngine.buildSessionQueue({
+    chapters: DF.BUILTIN_CHAPTERS,
+    mode: 'due-all',
+    state: testState,
+    now
+  });
+  assert.deepEqual(Array.from(dueQueue, (q) => q.itemId), ['ch02_v08']);
+
+  const hardQueue = DF.SessionEngine.buildSessionQueue({
+    chapters: DF.BUILTIN_CHAPTERS,
+    mode: 'lapsed-all',
+    state: testState,
+    now
+  });
+  assert.deepEqual(Array.from(hardQueue, (q) => q.itemId), ['ch02_v08']);
+});
+

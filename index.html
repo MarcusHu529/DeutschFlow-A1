@@ -206,12 +206,16 @@
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
 
     html, body {
       margin: 0;
       padding: 0;
       touch-action: manipulation;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-sans);
@@ -225,6 +229,14 @@
     body {
       min-height: 100dvh;
       overscroll-behavior-y: contain;
+    }
+
+    *::-webkit-scrollbar,
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
     }
 
     button, input, textarea, select {
@@ -1193,9 +1205,9 @@
     }
 
     .rate-btn {
-      min-height: 68px;
+      min-height: 54px;
       border-radius: 15px;
-      padding: 10px 6px;
+      padding: 12px 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1206,8 +1218,9 @@
     }
 
     .rate-btn .r-title {
-      font-size: 14px;
-      font-weight: 750;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
       line-height: 1.1;
     }
 
@@ -1690,6 +1703,72 @@
     .launcher-sub {
       font-size: 11.5px;
       color: var(--ink-muted);
+    }
+
+    .vocab-search-wrap {
+      position: relative;
+      margin: 0 0 10px;
+    }
+
+    .vocab-search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vocab-search-input {
+      width: 100%;
+      min-height: 44px;
+      font-size: 16px;
+      padding: 10px 42px 10px 38px;
+      border-radius: 13px;
+      background: var(--surface-pill);
+      border: 1px solid transparent;
+      color: var(--ink);
+      -webkit-appearance: none;
+      appearance: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .vocab-search-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .vocab-search-input:focus {
+      background: var(--surface);
+      border-color: var(--accent-border);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+      outline: none;
+    }
+
+    .vocab-search-input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .vocab-search-clear {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 999px;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vocab-search-clear:hover {
+      background: var(--surface-pill-hover);
+      color: var(--ink);
     }
 
     .filter-scroll {
@@ -2756,6 +2835,16 @@
       <div class="section-heading" style="margin-top:8px;">
         <h2>Vocabulary · Wortschatz</h2>
         <span id="review-list-count">0 words</span>
+      </div>
+
+      <div class="vocab-search-wrap">
+        <span class="vocab-search-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </span>
+        <input id="review-vocab-search" type="search" class="vocab-search-input" placeholder="Search German, English, plural..." aria-label="Search vocabulary" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+        <button id="review-vocab-search-clear" type="button" class="vocab-search-clear hidden" aria-label="Clear search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
 
       <div id="review-filters" class="filter-scroll" role="tablist" aria-label="Filter vocabulary">
@@ -4580,6 +4669,20 @@
         };
       }
 
+      function recordArticleDrillMiss(record, now) {
+        const rec = normalizeRecord(record);
+        const ts = typeof now === 'number' ? now : Date.now();
+        return {
+          masteryCount: 0,
+          reviewCount: rec.reviewCount + 1,
+          lapseCount: rec.lapseCount + 1,
+          status: 'learning',
+          lastReviewedAt: ts,
+          nextReviewAt: ts,
+          consolidationLevel: 0
+        };
+      }
+
       const SRS = {
         HOUR_MS: HOUR_MS,
         DAY_MS: DAY_MS,
@@ -4587,6 +4690,7 @@
         normalizeRecord: normalizeRecord,
         isWordDue: isWordDue,
         rateWord: rateWord,
+        recordArticleDrillMiss: recordArticleDrillMiss,
         predictRatingLabels: predictRatingLabels
       };
 
@@ -5176,6 +5280,72 @@
         });
       }
 
+      function foldGermanDigraphs(str) {
+        return String(str === null || str === undefined ? '' : str)
+          .toLowerCase()
+          .replace(/ä/g, 'ae')
+          .replace(/ö/g, 'oe')
+          .replace(/ü/g, 'ue')
+          .replace(/ß/g, 'ss');
+      }
+
+      function foldGermanPlain(str) {
+        return String(str === null || str === undefined ? '' : str)
+          .toLowerCase()
+          .replace(/ä/g, 'a')
+          .replace(/ö/g, 'o')
+          .replace(/ü/g, 'u')
+          .replace(/ß/g, 'ss');
+      }
+
+      function filterVocabularyEntries(entries, filter, query, now) {
+        const ts = typeof now === 'number' ? now : Date.now();
+        const activeFilter = filter || 'all';
+        const tokens = String(query === null || query === undefined ? '' : query)
+          .trim()
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean);
+
+        return (entries || []).filter(function (entry) {
+          const r = entry.rec || getDefaultRecord();
+          if (activeFilter === 'due' && !isWordDue(r, ts)) return false;
+          if (activeFilter === 'learning' && !(r.reviewCount > 0 && r.masteryCount < 3)) return false;
+          if (activeFilter === 'mastered' && !(r.masteryCount >= 3)) return false;
+          if (activeFilter === 'lapsed' && !(r.lapseCount >= 1)) return false;
+
+          if (tokens.length === 0) return true;
+
+          const v = entry.vocab || {};
+          const ch = entry.chapter || {};
+          const haystack = [
+            v.article || '',
+            v.word || '',
+            formatVocabSpeech(v),
+            v.plural || '',
+            v.partOfSpeech || '',
+            v.meaningEn || '',
+            v.exampleDe || '',
+            v.exampleEn || '',
+            v.note || '',
+            ch.number !== undefined ? ('kapitel ' + ch.number) : '',
+            ch.number !== undefined ? ('ch ' + ch.number) : ''
+          ].join(' ');
+
+          const raw = haystack.toLowerCase();
+          const digraph = foldGermanDigraphs(raw);
+          const plain = foldGermanPlain(raw);
+
+          return tokens.every(function (tok) {
+            const tDi = foldGermanDigraphs(tok);
+            const tPl = foldGermanPlain(tok);
+            return raw.includes(tok) ||
+              digraph.includes(tok) || digraph.includes(tDi) ||
+              plain.includes(tok) || plain.includes(tPl);
+          });
+        });
+      }
+
       const SessionEngine = {
         normalizeAnswer: normalizeAnswer,
         gradeTextToken: gradeTextToken,
@@ -5184,6 +5354,7 @@
         shuffleArray: shuffleArray,
         getArticleDrillNouns: getArticleDrillNouns,
         getShadowingSentences: getShadowingSentences,
+        filterVocabularyEntries: filterVocabularyEntries,
         buildSessionQueue: buildSessionQueue,
         insertRequeueItem: insertRequeueItem,
         buildItemIndex: buildItemIndex,
@@ -5735,6 +5906,7 @@
       // Ephemeral UI state (never persisted inside backups)
       let currentTab = 'home';
       let reviewFilter = 'all';
+      let reviewSearchQuery = '';
       let timerIntervalId = null;
       let timerTickCount = 0;
       let cardFlipped = false;
@@ -6618,6 +6790,8 @@
           if (!ds.missed.some(function (m) { return m.id === item.id; })) {
             ds.missed.push(item);
           }
+          state.srs[item.id] = recordArticleDrillMiss(state.srs[item.id], Date.now());
+          persistState();
           SoundFX.playQuizFeedback('wrong', state.settings.soundEffects !== false);
           if (card) card.classList.add('miss');
           if (fb) {
@@ -6649,7 +6823,8 @@
         document.getElementById('drill-counter-label').textContent = 'Done';
         const acc = ds.totalAnswered > 0 ? Math.round((ds.correct / ds.totalAnswered) * 100) : 0;
         const missedHtml = ds.missed.length > 0
-          ? '<div class="missed-list">' + ds.missed.map(function (m) {
+          ? '<div style="margin-top:12px;font-size:12px;color:var(--ink-secondary);font-weight:500;">Missed nouns were added to Due &amp; Hard Review.</div>' +
+            '<div class="missed-list">' + ds.missed.map(function (m) {
               return '<div class="missed-row">' +
                 '<div>' + renderArticleBadgeHtml(m.article) + ' <span>' + escapeHtml(m.word) + '</span>' +
                   (m.meaningEn ? '<span style="color:var(--ink-muted);font-weight:500;"> · ' + escapeHtml(m.meaningEn) + '</span>' : '') +
@@ -6762,20 +6937,8 @@
         }
       }
 
-      function renderReviewView() {
+      function renderReviewVocabList() {
         const now = Date.now();
-        const global = computeGlobalStats(chapters, state, now);
-
-        document.getElementById('review-due-count').textContent = String(global.dueVocab);
-        document.getElementById('review-hard-count').textContent = String(global.hardCount);
-        document.getElementById('review-due-launch').disabled = global.dueVocab === 0;
-        document.getElementById('review-hard-launch').disabled = global.hardCount === 0;
-        renderCrossMixCard();
-
-        document.querySelectorAll('#review-filters .filter-pill').forEach(function (btn) {
-          btn.classList.toggle('active', btn.dataset.filter === reviewFilter);
-        });
-
         const allVocab = [];
         chapters.forEach(function (ch) {
           (ch.vocab || []).forEach(function (v) {
@@ -6783,20 +6946,16 @@
           });
         });
 
-        const filtered = allVocab.filter(function (entry) {
-          const r = entry.rec;
-          if (reviewFilter === 'due') return isWordDue(r, now);
-          if (reviewFilter === 'learning') return r.reviewCount > 0 && r.masteryCount < 3;
-          if (reviewFilter === 'mastered') return r.masteryCount >= 3;
-          if (reviewFilter === 'lapsed') return r.lapseCount >= 1;
-          return true;
-        });
+        const trimmedQuery = reviewSearchQuery.trim();
+        const filtered = filterVocabularyEntries(allVocab, reviewFilter, trimmedQuery, now);
 
         document.getElementById('review-list-count').textContent = filtered.length + ' words';
         const container = document.getElementById('review-vocab-list');
 
         if (filtered.length === 0) {
-          container.innerHTML = '<div class="empty-state">No words match this filter yet. / Keine Wörter in diesem Filter.</div>';
+          container.innerHTML = trimmedQuery
+            ? '<div class="empty-state">No matching words for &ldquo;' + escapeHtml(trimmedQuery) + '&rdquo; · Keine Treffer.</div>'
+            : '<div class="empty-state">No words match this filter yet. / Keine Wörter in diesem Filter.</div>';
           return;
         }
 
@@ -6836,6 +6995,32 @@
             TTS.speak(btn.dataset.speak, Number(btn.dataset.rate) || 1.0, state.settings.preferredVoiceURI, btn);
           });
         });
+      }
+
+      function renderReviewView() {
+        const now = Date.now();
+        const global = computeGlobalStats(chapters, state, now);
+
+        document.getElementById('review-due-count').textContent = String(global.dueVocab);
+        document.getElementById('review-hard-count').textContent = String(global.hardCount);
+        document.getElementById('review-due-launch').disabled = global.dueVocab === 0;
+        document.getElementById('review-hard-launch').disabled = global.hardCount === 0;
+        renderCrossMixCard();
+
+        document.querySelectorAll('#review-filters .filter-pill').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.filter === reviewFilter);
+        });
+
+        const searchInput = document.getElementById('review-vocab-search');
+        const clearBtn = document.getElementById('review-vocab-search-clear');
+        if (searchInput && document.activeElement !== searchInput) {
+          searchInput.value = reviewSearchQuery;
+        }
+        if (clearBtn) {
+          clearBtn.classList.toggle('hidden', !reviewSearchQuery.trim());
+        }
+
+        renderReviewVocabList();
       }
 
       /* =========================================================
@@ -7320,23 +7505,16 @@
             mountShadowingControl(document.getElementById('fc-shadow-slot'), vocab.exampleDe, 'fc_' + vocab.id, false);
           }
 
-          const labels = predictRatingLabels(rec, entry.reinsertReason);
           dock.innerHTML =
             '<div class="rating-grid">' +
               '<button type="button" class="rate-btn rate-forgot" data-rate-choice="forgot">' +
                 '<span class="r-title">Forgot</span>' +
-                '<span class="r-de">Vergessen</span>' +
-                '<span class="r-sub tabular">' + escapeHtml(labels.forgot) + '</span>' +
               '</button>' +
               '<button type="button" class="rate-btn rate-fuzzy" data-rate-choice="fuzzy">' +
                 '<span class="r-title">Fuzzy</span>' +
-                '<span class="r-de">Unsicher</span>' +
-                '<span class="r-sub tabular">' + escapeHtml(labels.fuzzy) + '</span>' +
               '</button>' +
               '<button type="button" class="rate-btn rate-mastered" data-rate-choice="mastered">' +
                 '<span class="r-title">Mastered</span>' +
-                '<span class="r-de">Gewusst</span>' +
-                '<span class="r-sub tabular">' + escapeHtml(labels.mastered) + '</span>' +
               '</button>' +
             '</div>';
 
@@ -7374,7 +7552,6 @@
         if (prev.masteryCount < 3 && result.nextRecord.masteryCount >= 3) {
           sess.stats = sess.stats || { completed: 0, newlyMastered: 0, exerciseTotal: 0, exerciseCorrect: 0, elapsedSeconds: 0 };
           sess.stats.newlyMastered += 1;
-          showToast('3/3 Mastered · ' + vocab.word + '!', 'success');
         }
 
         if (result.reinsertOffset !== null) {
@@ -7385,12 +7562,6 @@
             reinsertReason: result.reinsertReason
           };
           sess.queue = insertRequeueItem(sess.queue, sess.currentIndex, requeueEntry, result.reinsertOffset);
-          showToast(
-            rating === 'forgot'
-              ? 'Reset to 0/3 · Re-queued in 2 cards'
-              : 'Re-queued in 4 cards · +4h',
-            rating === 'forgot' ? 'error' : ''
-          );
         }
 
         advanceToNextQueueItem();
@@ -8207,6 +8378,28 @@
             renderReviewView();
           });
         });
+        const vocabSearchInput = document.getElementById('review-vocab-search');
+        const vocabSearchClear = document.getElementById('review-vocab-search-clear');
+        if (vocabSearchInput) {
+          vocabSearchInput.addEventListener('input', function () {
+            reviewSearchQuery = vocabSearchInput.value;
+            if (vocabSearchClear) {
+              vocabSearchClear.classList.toggle('hidden', !reviewSearchQuery.trim());
+            }
+            renderReviewVocabList();
+          });
+        }
+        if (vocabSearchClear) {
+          vocabSearchClear.addEventListener('click', function () {
+            reviewSearchQuery = '';
+            if (vocabSearchInput) {
+              vocabSearchInput.value = '';
+              vocabSearchInput.focus();
+            }
+            vocabSearchClear.classList.add('hidden');
+            renderReviewVocabList();
+          });
+        }
 
         // Session topbar controls
         document.getElementById('session-save-exit').addEventListener('click', saveAndExitSession);
