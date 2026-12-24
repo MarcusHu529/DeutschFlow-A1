@@ -3298,7 +3298,7 @@
             },
             {
               id: 'ch01_c03',
-              promptEn: 'Fill in the correct article for the city:',
+              promptEn: 'Fill in the matching feminine noun:',
               sentenceParts: ['München ist eine schöne ', ' in Süddeutschland.'],
               answers: ['Stadt'],
               wordBank: ['Stadt', 'Land', 'Freund', 'Name'],
@@ -4098,7 +4098,7 @@
         return out.includes('___') ? '' : out;
       }
 
-      function validateChaptersPayload(rawInput) {
+      function validateChaptersPayload(rawInput, options) {
         const errors = [];
         const warnings = [];
         let parsed = rawInput;
@@ -4132,6 +4132,45 @@
 
         if (rawChapters.length === 0) {
           return { ok: false, chapters: [], errors: ['chapters array must not be empty.'], warnings: [] };
+        }
+
+        const incomingChapterIds = new Set();
+        rawChapters.forEach(function (ch) {
+          if (ch && typeof ch === 'object' && typeof ch.id === 'string' && ch.id.trim()) {
+            incomingChapterIds.add(ch.id.trim());
+          }
+        });
+
+        const existingItemOwners = new Map();
+        if (options && Array.isArray(options.existingChapters)) {
+          options.existingChapters.forEach(function (exCh) {
+            if (!exCh || typeof exCh !== 'object' || typeof exCh.id !== 'string') return;
+            const exChId = exCh.id.trim();
+            if (!exChId || incomingChapterIds.has(exChId)) return;
+            ['vocab', 'cloze', 'grammar'].forEach(function (bucket) {
+              if (!Array.isArray(exCh[bucket])) return;
+              exCh[bucket].forEach(function (item) {
+                if (item && typeof item.id === 'string' && item.id.trim()) {
+                  existingItemOwners.set(item.id.trim(), exChId);
+                }
+              });
+            });
+          });
+        }
+
+        function checkItemId(rawId, pathPrefix) {
+          if (typeof rawId !== 'string' || !rawId.trim()) {
+            errors.push(pathPrefix + '.id: required non-empty string.');
+            return;
+          }
+          const trimmedId = rawId.trim();
+          if (seenItemIds.has(trimmedId)) {
+            errors.push(pathPrefix + '.id: duplicate id "' + trimmedId + '".');
+          } else if (existingItemOwners.has(trimmedId)) {
+            errors.push(pathPrefix + '.id: duplicate id "' + trimmedId + '" already exists in chapter "' + existingItemOwners.get(trimmedId) + '".');
+          } else {
+            seenItemIds.add(trimmedId);
+          }
         }
 
         const seenChapterIds = new Set();
@@ -4182,13 +4221,7 @@
               errors.push(p + ': must be an object.');
               return;
             }
-            if (typeof v.id !== 'string' || !v.id.trim()) {
-              errors.push(p + '.id: required non-empty string.');
-            } else if (seenItemIds.has(v.id.trim())) {
-              errors.push(p + '.id: duplicate id "' + v.id.trim() + '".');
-            } else {
-              seenItemIds.add(v.id.trim());
-            }
+            checkItemId(v.id, p);
             const article = v.article === undefined || v.article === null ? '' : String(v.article).trim();
             if (!ALLOWED_ARTICLES.includes(article)) {
               errors.push(p + '.article: invalid value "' + article + '". Allowed: "", "der", "die", "das", "die (Pl.)".');
@@ -4202,10 +4235,13 @@
             let cleanWord = typeof v.word === 'string' ? v.word.trim() : '';
             const prefixArticle = article === 'die (Pl.)' ? 'die' : article;
             if (prefixArticle === 'der' || prefixArticle === 'die' || prefixArticle === 'das') {
-              const dupPrefix = new RegExp('^' + prefixArticle + '\\s+', 'i');
+              const dupPrefix = new RegExp('^' + prefixArticle + '(?:\\s+|$)', 'i');
               if (dupPrefix.test(cleanWord)) {
                 cleanWord = cleanWord.replace(dupPrefix, '').trim();
               }
+            }
+            if (typeof v.word === 'string' && v.word.trim() && !cleanWord) {
+              errors.push(p + '.word: must not be empty after stripping article prefix.');
             }
             cleanVocab.push({
               id: typeof v.id === 'string' ? v.id.trim() : '',
@@ -4227,13 +4263,7 @@
               errors.push(p + ': must be an object.');
               return;
             }
-            if (typeof cl.id !== 'string' || !cl.id.trim()) {
-              errors.push(p + '.id: required non-empty string.');
-            } else if (seenItemIds.has(cl.id.trim())) {
-              errors.push(p + '.id: duplicate id "' + cl.id.trim() + '".');
-            } else {
-              seenItemIds.add(cl.id.trim());
-            }
+            checkItemId(cl.id, p);
             if (!Array.isArray(cl.sentenceParts) || cl.sentenceParts.length < 2) {
               errors.push(p + '.sentenceParts: must be an array with at least 2 parts.');
             }
@@ -4250,14 +4280,26 @@
             const cleanAnswers = Array.isArray(cl.answers)
               ? cl.answers.map(function (a) { return String(a).trim(); })
               : [];
+            if (cleanAnswers.length > 0 && cleanAnswers.some(function (a) { return !a; })) {
+              errors.push(p + '.answers: must not contain empty strings.');
+            }
             let cleanBank = Array.isArray(cl.wordBank)
               ? cl.wordBank.map(function (w) { return String(w).trim(); }).filter(Boolean)
               : [];
             if (cleanBank.length > 0 && cleanAnswers.length > 0) {
+              const ansCounts = new Map();
               cleanAnswers.forEach(function (ans) {
-                const found = cleanBank.some(function (b) { return b === ans; });
-                if (!found) {
-                  errors.push(p + '.wordBank: missing expected answer "' + ans + '".');
+                if (!ans) return;
+                ansCounts.set(ans, (ansCounts.get(ans) || 0) + 1);
+              });
+              const bankCounts = new Map();
+              cleanBank.forEach(function (b) {
+                bankCounts.set(b, (bankCounts.get(b) || 0) + 1);
+              });
+              ansCounts.forEach(function (ansCount, ans) {
+                const foundCount = bankCounts.get(ans) || 0;
+                if (foundCount < ansCount) {
+                  errors.push(p + '.wordBank: missing expected answer "' + ans + '" (needed ' + ansCount + ', found ' + foundCount + ').');
                 }
               });
             } else if (cleanAnswers.length > 0) {
@@ -4290,13 +4332,7 @@
               errors.push(p + ': must be an object.');
               return;
             }
-            if (typeof g.id !== 'string' || !g.id.trim()) {
-              errors.push(p + '.id: required non-empty string.');
-            } else if (seenItemIds.has(g.id.trim())) {
-              errors.push(p + '.id: duplicate id "' + g.id.trim() + '".');
-            } else {
-              seenItemIds.add(g.id.trim());
-            }
+            checkItemId(g.id, p);
             const gType = String(g.type || '').trim();
             if (!ALLOWED_GRAMMAR_TYPES.includes(gType)) {
               errors.push(p + '.type: invalid value "' + gType + '". Allowed: "mcq", "conjugation", "reorder".');
@@ -4316,15 +4352,21 @@
               }
             } else if (gType === 'conjugation') {
               const hasAnswer = typeof g.answer === 'string' && g.answer.trim().length > 0;
-              const hasOptions = Array.isArray(g.options) && g.options.length >= 2 &&
-                Number.isInteger(g.correctIndex) && g.correctIndex >= 0 && g.correctIndex < g.options.length;
-              if (!hasAnswer && !hasOptions) {
-                errors.push(p + ': conjugation requires "answer" string or valid "options" + "correctIndex".');
-              }
-              if (g.options !== undefined && Array.isArray(g.options) && g.correctIndex !== undefined) {
-                if (!Number.isInteger(g.correctIndex) || g.correctIndex < 0 || g.correctIndex >= g.options.length) {
-                  errors.push(p + '.correctIndex: out of bounds for options.');
+              if (g.options !== undefined) {
+                if (!Array.isArray(g.options) || g.options.length < 2) {
+                  errors.push(p + '.options: conjugation options must be an array of at least 2 items.');
+                } else if (
+                  typeof g.correctIndex !== 'number' ||
+                  !Number.isInteger(g.correctIndex) ||
+                  g.correctIndex < 0 ||
+                  g.correctIndex >= g.options.length
+                ) {
+                  errors.push(p + '.correctIndex: must be an integer within options bounds when options are provided.');
+                } else if (hasAnswer && normalizeAnswer(g.options[g.correctIndex]) !== normalizeAnswer(g.answer)) {
+                  errors.push(p + ': options[correctIndex] must match "answer".');
                 }
+              } else if (!hasAnswer) {
+                errors.push(p + ': conjugation requires "answer" string or valid "options" + "correctIndex".');
               }
             } else if (gType === 'reorder') {
               if (!Array.isArray(g.tokens) || g.tokens.length < 2) {
@@ -4334,6 +4376,13 @@
                 errors.push(p + '.correctOrder: reorder requires a correctOrder array of at least 2 tokens.');
               } else if (Array.isArray(g.tokens) && g.tokens.length !== g.correctOrder.length) {
                 errors.push(p + ': tokens length must equal correctOrder length.');
+              } else if (Array.isArray(g.tokens) && g.tokens.length >= 2) {
+                const sortedTokens = g.tokens.map(normalizeAnswer).sort();
+                const sortedOrder = g.correctOrder.map(normalizeAnswer).sort();
+                const sameTokens = sortedTokens.every(function (tok, i) { return tok === sortedOrder[i]; });
+                if (!sameTokens) {
+                  errors.push(p + ': tokens and correctOrder must contain the exact same tokens.');
+                }
               }
             }
 
@@ -4416,18 +4465,25 @@
         if (!parsed.srs || typeof parsed.srs !== 'object' || Array.isArray(parsed.srs)) {
           errors.push('Missing or invalid "srs" object.');
         }
-        if (!parsed.exerciseProgress || typeof parsed.exerciseProgress !== 'object') {
+        if (!parsed.exerciseProgress || typeof parsed.exerciseProgress !== 'object' || Array.isArray(parsed.exerciseProgress)) {
           errors.push('Missing or invalid "exerciseProgress" object.');
         } else {
-          if (parsed.exerciseProgress.cloze !== undefined && typeof parsed.exerciseProgress.cloze !== 'object') {
+          if (parsed.exerciseProgress.cloze !== undefined &&
+              (!parsed.exerciseProgress.cloze || typeof parsed.exerciseProgress.cloze !== 'object' || Array.isArray(parsed.exerciseProgress.cloze))) {
             errors.push('"exerciseProgress.cloze" must be an object.');
           }
-          if (parsed.exerciseProgress.grammar !== undefined && typeof parsed.exerciseProgress.grammar !== 'object') {
+          if (parsed.exerciseProgress.grammar !== undefined &&
+              (!parsed.exerciseProgress.grammar || typeof parsed.exerciseProgress.grammar !== 'object' || Array.isArray(parsed.exerciseProgress.grammar))) {
             errors.push('"exerciseProgress.grammar" must be an object.');
           }
         }
-        if (parsed.settings !== undefined && (typeof parsed.settings !== 'object' || parsed.settings === null)) {
+        if (parsed.settings !== undefined &&
+            (parsed.settings === null || typeof parsed.settings !== 'object' || Array.isArray(parsed.settings))) {
           errors.push('"settings" must be an object.');
+        }
+        if (parsed.activeSession !== undefined && parsed.activeSession !== null &&
+            (typeof parsed.activeSession !== 'object' || Array.isArray(parsed.activeSession))) {
+          errors.push('"activeSession" must be an object or null.');
         }
 
         let cleanCustomChapters = [];
@@ -4435,7 +4491,7 @@
           if (!Array.isArray(parsed.customChapters)) {
             errors.push('"customChapters" must be an array.');
           } else if (parsed.customChapters.length > 0) {
-            const chVal = validateChaptersPayload({ chapters: parsed.customChapters });
+            const chVal = validateChaptersPayload({ chapters: parsed.customChapters }, { existingChapters: BUILTIN_CHAPTERS });
             if (!chVal.ok) {
               errors.push('Invalid customChapters: ' + chVal.errors.join('; '));
             } else {
@@ -4464,7 +4520,7 @@
             cloze: deepClone((parsed.exerciseProgress && parsed.exerciseProgress.cloze) || {}),
             grammar: deepClone((parsed.exerciseProgress && parsed.exerciseProgress.grammar) || {})
           },
-          activeSession: parsed.activeSession && typeof parsed.activeSession === 'object'
+          activeSession: parsed.activeSession && typeof parsed.activeSession === 'object' && !Array.isArray(parsed.activeSession)
             ? deepClone(parsed.activeSession)
             : null,
           customChapters: cleanCustomChapters,
@@ -4573,6 +4629,23 @@
               lastReviewedAt: ts,
               nextReviewAt: ts + waitMs,
               consolidationLevel: 0
+            },
+            reinsertOffset: null,
+            reinsertReason: null
+          };
+        }
+
+        if (typeof rec.nextReviewAt === 'number' && ts < rec.nextReviewAt) {
+          // Enforce independent SRS intervals across sessions while recording extra practice.
+          return {
+            nextRecord: {
+              masteryCount: rec.masteryCount,
+              reviewCount: rec.reviewCount + 1,
+              lapseCount: rec.lapseCount,
+              status: rec.masteryCount >= 3 ? 'mastered' : 'learning',
+              lastReviewedAt: ts,
+              nextReviewAt: rec.nextReviewAt,
+              consolidationLevel: rec.consolidationLevel
             },
             reinsertOffset: null,
             reinsertReason: null
@@ -4792,7 +4865,7 @@
             if (r) {
               if (r.masteryCount >= 3) masteredVocab += 1;
               if (isWordDue(r, ts)) dueVocab += 1;
-              if (r.lapseCount >= 1) lapsedWords += 1;
+              if (r.lapseCount >= 1 && r.masteryCount < 3) lapsedWords += 1;
             }
           });
           (ch.cloze || []).forEach(function (c) {
@@ -5126,7 +5199,7 @@
           chapters.forEach(function (ch) {
             (ch.vocab || []).forEach(function (v) {
               const r = srsMap[v.id];
-              if (r && r.lapseCount >= 1) {
+              if (r && r.lapseCount >= 1 && r.masteryCount < 3) {
                 q.push({ kind: 'vocab', itemId: v.id, chapterId: ch.id });
               }
             });
@@ -5195,12 +5268,21 @@
           });
         }
 
-        // Mixed session: 1) Due -> 2) Learning/New (<=8) -> 3) Cloze (<=4) -> 4) Grammar (<=5)
-        const learningNew = vocab.filter(function (v) {
+        // Mixed session: 1) Due -> 2) New/Unseen then Learning cooldown (<=8) -> 3) Cloze (<=4) -> 4) Grammar (<=5)
+        const nonDueUnmastered = vocab.filter(function (v) {
           if (dueSet.has(v.id)) return false;
           const r = srsMap[v.id];
           return !r || r.masteryCount < 3;
-        }).slice(0, 8);
+        });
+        const newWords = nonDueUnmastered.filter(function (v) {
+          const r = srsMap[v.id];
+          return !r || !r.reviewCount;
+        });
+        const cooldownLearning = nonDueUnmastered.filter(function (v) {
+          const r = srsMap[v.id];
+          return r && r.reviewCount > 0;
+        });
+        const learningNew = newWords.concat(cooldownLearning).slice(0, 8);
 
         let selectedVocab = dueVocab.concat(learningNew);
         if (selectedVocab.length === 0 && vocab.length > 0) {
@@ -5233,7 +5315,12 @@
       }
 
       function buildItemIndex(chapters) {
-        const index = { chaptersById: {}, vocabById: {}, clozeById: {}, grammarById: {} };
+        const index = {
+          chaptersById: Object.create(null),
+          vocabById: Object.create(null),
+          clozeById: Object.create(null),
+          grammarById: Object.create(null)
+        };
         (chapters || []).forEach(function (ch) {
           index.chaptersById[ch.id] = ch;
           (ch.vocab || []).forEach(function (v) {
@@ -5312,7 +5399,7 @@
           if (activeFilter === 'due' && !isWordDue(r, ts)) return false;
           if (activeFilter === 'learning' && !(r.reviewCount > 0 && r.masteryCount < 3)) return false;
           if (activeFilter === 'mastered' && !(r.masteryCount >= 3)) return false;
-          if (activeFilter === 'lapsed' && !(r.lapseCount >= 1)) return false;
+          if (activeFilter === 'lapsed' && !(r.lapseCount >= 1 && r.masteryCount < 3)) return false;
 
           if (tokens.length === 0) return true;
 
@@ -5415,6 +5502,7 @@
         let unlocked = false;
         let activeButtonEl = null;
         let fallbackTimer = null;
+        let speakGen = 0;
 
         function isSupported() {
           return typeof window !== 'undefined' &&
@@ -5471,12 +5559,18 @@
             if (typeof onEnd === 'function') onEnd();
             return false;
           }
+          speakGen += 1;
+          const myGen = speakGen;
           let finished = false;
-          function finishOnce() {
+          function finishOnce(wasCancelled) {
             if (finished) return;
             finished = true;
-            clearSpeakingHighlight();
-            if (typeof onEnd === 'function') onEnd();
+            if (myGen === speakGen) {
+              clearSpeakingHighlight();
+            }
+            if (!wasCancelled && myGen === speakGen && typeof onEnd === 'function') {
+              onEnd();
+            }
           }
           try {
             clearSpeakingHighlight();
@@ -5492,20 +5586,26 @@
               activeButtonEl = buttonEl;
               buttonEl.classList.add('speaking');
             }
-            utter.onend = finishOnce;
-            utter.onerror = finishOnce;
-            const estMs = Math.max(1200, Math.min(10000, phrase.length * 110 / utter.rate));
-            fallbackTimer = setTimeout(finishOnce, estMs);
+            utter.onend = function () { finishOnce(false); };
+            utter.onerror = function (ev) {
+              const canceled = Boolean(ev && (ev.error === 'canceled' || ev.error === 'interrupted'));
+              finishOnce(canceled || myGen !== speakGen);
+            };
+            const estMs = Math.max(1500, Math.min(20000, phrase.length * 130 / utter.rate));
+            fallbackTimer = setTimeout(function () {
+              if (myGen === speakGen) finishOnce(false);
+            }, estMs);
 
             window.speechSynthesis.speak(utter);
             return true;
           } catch (_err) {
-            finishOnce();
+            finishOnce(true);
             return false;
           }
         }
 
         function stop() {
+          speakGen += 1;
           clearSpeakingHighlight();
           if (!isSupported()) return;
           try { window.speechSynthesis.cancel(); } catch (_err) { /* ignore */ }
@@ -5635,6 +5735,9 @@
         let pendingCancel = false;
         let starting = false;
         let cleanupGen = 0;
+        let takeGen = 0;
+        let warmupResolve = null;
+        let playbackAudio = null;
         let decodeAudioCtx = null;
         const objectUrls = new Map();
 
@@ -5879,11 +5982,20 @@
             });
         }
 
-        function releaseStream() {
+        function settleWarmup(val) {
           if (warmupTimerId) {
             clearTimeout(warmupTimerId);
             warmupTimerId = null;
           }
+          if (warmupResolve) {
+            const fn = warmupResolve;
+            warmupResolve = null;
+            fn(val);
+          }
+        }
+
+        function releaseStream() {
+          settleWarmup(false);
           if (maxTimerId) {
             clearTimeout(maxTimerId);
             maxTimerId = null;
@@ -5913,13 +6025,14 @@
         }
 
         function stopRecording() {
-          if (starting) {
-            pendingCancel = true;
+          if (maxTimerId) {
+            clearTimeout(maxTimerId);
+            maxTimerId = null;
           }
-          if (warmupTimerId) {
-            clearTimeout(warmupTimerId);
-            warmupTimerId = null;
+          if (starting || warmupTimerId) {
             pendingCancel = true;
+            starting = false;
+            settleWarmup(false);
           }
           if (mediaRecorder && mediaRecorder.state === 'recording') {
             try { mediaRecorder.stop(); } catch (_err) { releaseStream(); }
@@ -5944,20 +6057,28 @@
 
           stopPlayback();
           stopRecording();
+          releaseStream();
+          mediaRecorder = null;
+          takeGen += 1;
+          const myTakeGen = takeGen;
           pendingCancel = false;
           starting = true;
           chunks = [];
           const runGen = cleanupGen;
 
           function beginCapture(stream) {
-            starting = false;
-            warmupTimerId = null;
-            if (pendingCancel || runGen !== cleanupGen) {
+            if (myTakeGen !== takeGen || runGen !== cleanupGen || pendingCancel) {
               try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_err) { /* ignore */ }
-              activeStream = null;
-              pendingCancel = false;
+              if (myTakeGen === takeGen) {
+                starting = false;
+                warmupTimerId = null;
+                activeStream = null;
+                pendingCancel = false;
+              }
               return false;
             }
+            starting = false;
+            warmupTimerId = null;
             activeStream = stream;
             const mimeType = pickSupportedMimeType();
             const recOptions = mimeType ? { mimeType: mimeType } : undefined;
@@ -5971,14 +6092,17 @@
             startedAt = Date.now();
 
             mediaRecorder.ondataavailable = function (ev) {
+              if (myTakeGen !== takeGen) return;
               if (ev && ev.data && ev.data.size > 0) chunks.push(ev.data);
             };
             mediaRecorder.onerror = function () {
+              if (myTakeGen !== takeGen) return;
               releaseStream();
               mediaRecorder = null;
               if (onError) onError('Recording failed. Please try again.');
             };
             mediaRecorder.onstop = function () {
+              if (myTakeGen !== takeGen || runGen !== cleanupGen) return;
               const durationMs = Math.max(0, Date.now() - startedAt);
               const recordedChunks = chunks.slice();
               chunks = [];
@@ -5991,7 +6115,7 @@
               try {
                 const rawBlob = new Blob(recordedChunks, { type: chosenMime });
                 normalizeRecordedBlob(rawBlob).then(function (normalized) {
-                  if (runGen !== cleanupGen) return;
+                  if (runGen !== cleanupGen || myTakeGen !== takeGen) return;
                   try {
                     revokeSlot(slotKey);
                     const url = URL.createObjectURL(normalized.blob);
@@ -6015,17 +6139,19 @@
 
             mediaRecorder.start();
             maxTimerId = setTimeout(function () {
-              stopRecording();
+              if (myTakeGen === takeGen) stopRecording();
             }, 20000);
             if (onStart) onStart();
             return true;
           }
 
           return requestMicStream().then(function (stream) {
-            if (pendingCancel || runGen !== cleanupGen) {
-              starting = false;
+            if (pendingCancel || runGen !== cleanupGen || myTakeGen !== takeGen) {
               try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_err) { /* ignore */ }
-              pendingCancel = false;
+              if (myTakeGen === takeGen) {
+                starting = false;
+                pendingCancel = false;
+              }
               return false;
             }
             activeStream = stream;
@@ -6033,11 +6159,15 @@
               return beginCapture(stream);
             }
             return new Promise(function (resolve) {
+              warmupResolve = resolve;
               warmupTimerId = setTimeout(function () {
+                warmupResolve = null;
+                warmupTimerId = null;
                 resolve(beginCapture(stream));
               }, warmupMs);
             });
           }).catch(function (err) {
+            if (myTakeGen !== takeGen) return false;
             starting = false;
             releaseStream();
             const msg = err && err.name === 'NotAllowedError'
@@ -6048,16 +6178,59 @@
           });
         }
 
-        function playRecording(url, onEnd) {
+        function preparePlayback(url) {
+          if (typeof Audio !== 'function') return false;
+          try {
+            if (!playbackAudio) {
+              playbackAudio = new Audio();
+            }
+            const audio = playbackAudio;
+            audio.playsInline = true;
+            if (url && audio.src !== url) {
+              audio.src = url;
+            }
+            const prevMuted = Boolean(audio.muted);
+            audio.muted = true;
+            const p = audio.play();
+            if (p && typeof p.then === 'function') {
+              p.then(function () {
+                if (currentAudio === audio) return;
+                try {
+                  audio.pause();
+                  audio.currentTime = 0;
+                } catch (_err) { /* ignore */ }
+                audio.muted = prevMuted;
+              }).catch(function () {
+                if (currentAudio === audio) return;
+                audio.muted = prevMuted;
+              });
+            } else {
+              audio.muted = prevMuted;
+            }
+            return true;
+          } catch (_err) {
+            return false;
+          }
+        }
+
+        function playRecording(url, onEnd, onError) {
           if (!url || typeof Audio !== 'function') {
             if (onEnd) onEnd();
             return false;
           }
           stopPlayback();
           try {
-            const audio = new Audio(url);
+            if (!playbackAudio) {
+              playbackAudio = new Audio();
+            }
+            const audio = playbackAudio;
+            if (audio.src !== url) {
+              audio.src = url;
+            }
+            audio.muted = false;
             audio.volume = 1.0;
             audio.playsInline = true;
+            try { audio.currentTime = 0; } catch (_err) { /* ignore */ }
             currentAudio = audio;
             audio.onended = function () {
               if (currentAudio === audio) currentAudio = null;
@@ -6065,28 +6238,41 @@
             };
             audio.onerror = function () {
               if (currentAudio === audio) currentAudio = null;
-              if (onEnd) onEnd();
+              if (onError) onError('Audio playback failed.');
+              else if (onEnd) onEnd();
             };
             const p = audio.play();
             if (p && typeof p.catch === 'function') {
-              p.catch(function () {
+              p.catch(function (err) {
                 if (currentAudio === audio) currentAudio = null;
-                if (onEnd) onEnd();
+                if (onError) {
+                  const isBlocked = err && err.name === 'NotAllowedError';
+                  onError(isBlocked
+                    ? 'Autoplay blocked by browser — tap "Mine" to play your recording.'
+                    : 'Could not play recording.');
+                } else if (onEnd) {
+                  onEnd();
+                }
               });
             }
             return true;
           } catch (_err) {
             currentAudio = null;
-            if (onEnd) onEnd();
+            if (onError) onError('Could not play recording.');
+            else if (onEnd) onEnd();
             return false;
           }
         }
 
         function cleanup() {
           cleanupGen += 1;
+          takeGen += 1;
           pendingCancel = true;
+          starting = false;
           stopPlayback();
           stopRecording();
+          releaseStream();
+          mediaRecorder = null;
           objectUrls.forEach(function (url) {
             try { URL.revokeObjectURL(url); } catch (_err) { /* ignore */ }
           });
@@ -6105,6 +6291,7 @@
           pickSupportedMimeType: pickSupportedMimeType,
           startRecording: startRecording,
           stopRecording: stopRecording,
+          preparePlayback: preparePlayback,
           playRecording: playRecording,
           stopPlayback: stopPlayback,
           revokeSlot: revokeSlot,
@@ -6201,6 +6388,7 @@
       let lastFocusedInput = null;
       let pendingRestoreBackup = null;
       let toastTimer = null;
+      let storageErrorToasted = false;
       let modalDurationMinutes = 10;
       let lastAutoSpokenCardKey = null;
       let crossMixSelectedChapterIds = new Set();
@@ -6261,6 +6449,14 @@
         };
         const res = storage.saveRaw(JSON.stringify(payload));
         updateStorageMeterUI();
+        if (!res.ok) {
+          if (!storageErrorToasted) {
+            storageErrorToasted = true;
+            showToast('Storage full or restricted — export a backup to avoid losing progress.', 'error');
+          }
+        } else {
+          storageErrorToasted = false;
+        }
         return res;
       }
 
@@ -6515,6 +6711,20 @@
           : 'Microphone recording is unavailable in this browser. Open in Safari/Chrome over HTTPS to shadow.';
         let statusError = false;
 
+        function isMounted() {
+          return Boolean(containerEl && containerEl.isConnected !== false);
+        }
+
+        function setProcessingStatus() {
+          statusError = false;
+          statusText = 'Processing audio…';
+          const statusEl = containerEl.querySelector('.shadow-status');
+          if (statusEl) {
+            statusEl.textContent = statusText;
+            statusEl.classList.remove('error');
+          }
+        }
+
         function handleRelease(e) {
           removeWindowPointerListeners();
           if (!isHolding) return;
@@ -6523,6 +6733,7 @@
           // If user held >= 350ms, treat as hold-to-record and stop on release;
           // quick tap (< 350ms) stays recording until tapped again.
           if (Date.now() - pressStartedAt >= 350 && isActiveRec) {
+            setProcessingStatus();
             Shadowing.stopRecording();
           }
         }
@@ -6534,6 +6745,7 @@
           isHolding = false;
           // Only stop when actively recording so a permission prompt isn't aborted
           if (isActiveRec) {
+            setProcessingStatus();
             Shadowing.stopRecording();
           }
         }
@@ -6551,6 +6763,7 @@
         }
 
         function renderControls() {
+          if (!isMounted()) return;
           const nativeBtns = includeNativeButtons
             ? '<button type="button" class="audio-btn" data-sh-native="1">' + ICONS.speaker + '<span>1.0x</span></button>' +
               '<button type="button" class="audio-btn" data-sh-native="0.7">' + ICONS.slow + '<span>0.7x</span></button>'
@@ -6589,6 +6802,7 @@
               e.stopPropagation();
               if (e.button !== undefined && e.button !== 0) return;
               if (isActiveRec) {
+                setProcessingStatus();
                 Shadowing.stopRecording();
                 return;
               }
@@ -6609,6 +6823,10 @@
               Shadowing.startRecording({
                 slotKey: slotKey,
                 onStart: function () {
+                  if (!isMounted()) {
+                    removeWindowPointerListeners();
+                    return;
+                  }
                   isPreparing = false;
                   isActiveRec = true;
                   statusError = false;
@@ -6617,6 +6835,7 @@
                 },
                 onStop: function (res) {
                   removeWindowPointerListeners();
+                  if (!isMounted()) return;
                   isPreparing = false;
                   isActiveRec = false;
                   isHolding = false;
@@ -6628,6 +6847,7 @@
                 },
                 onError: function (msg) {
                   removeWindowPointerListeners();
+                  if (!isMounted()) return;
                   isPreparing = false;
                   isActiveRec = false;
                   isHolding = false;
@@ -6645,9 +6865,20 @@
               e.stopPropagation();
               TTS.stop();
               mineBtn.classList.add('speaking');
-              Shadowing.playRecording(recordedUrl, function () {
-                mineBtn.classList.remove('speaking');
-              });
+              Shadowing.playRecording(
+                recordedUrl,
+                function () {
+                  mineBtn.classList.remove('speaking');
+                },
+                function (errMsg) {
+                  mineBtn.classList.remove('speaking');
+                  if (!isMounted()) return;
+                  statusError = true;
+                  statusText = errMsg;
+                  const sEl = containerEl.querySelector('.shadow-status');
+                  if (sEl) { sEl.textContent = statusText; sEl.classList.add('error'); }
+                }
+              );
             });
           }
 
@@ -6657,17 +6888,33 @@
               e.stopPropagation();
               TTS.unlock();
               Shadowing.stopPlayback();
+              Shadowing.preparePlayback(recordedUrl);
               statusError = false;
               statusText = 'Playing native German, then your recording…';
               const statusEl = containerEl.querySelector('.shadow-status');
               if (statusEl) { statusEl.textContent = statusText; statusEl.classList.remove('error'); }
               cmpBtn.classList.add('speaking');
               TTS.speak(sentenceText, state.settings.ttsRate, state.settings.preferredVoiceURI, null, function () {
-                Shadowing.playRecording(recordedUrl, function () {
-                  cmpBtn.classList.remove('speaking');
-                  const sEl = containerEl.querySelector('.shadow-status');
-                  if (sEl) sEl.textContent = 'Comparison finished. Hold to re-record anytime.';
-                });
+                if (!isMounted()) return;
+                Shadowing.playRecording(
+                  recordedUrl,
+                  function () {
+                    cmpBtn.classList.remove('speaking');
+                    if (!isMounted()) return;
+                    statusError = false;
+                    statusText = 'Comparison finished. Hold to re-record anytime.';
+                    const sEl = containerEl.querySelector('.shadow-status');
+                    if (sEl) { sEl.textContent = statusText; sEl.classList.remove('error'); }
+                  },
+                  function (errMsg) {
+                    cmpBtn.classList.remove('speaking');
+                    if (!isMounted()) return;
+                    statusError = true;
+                    statusText = errMsg;
+                    const sEl = containerEl.querySelector('.shadow-status');
+                    if (sEl) { sEl.textContent = statusText; sEl.classList.add('error'); }
+                  }
+                );
               });
             });
           }
@@ -6944,6 +7191,10 @@
             return total + ' words';
           }
         );
+        const afList = filterChaptersByIds(chapters, audioFirstChapterScope === 'all' ? null : [audioFirstChapterScope]);
+        const afCount = afList.reduce(function (sum, c) { return sum + (c.vocab || []).length; }, 0);
+        const afBtn = document.getElementById('btn-start-audio-first');
+        if (afBtn) afBtn.disabled = afCount === 0;
 
         shadowChapterScope = fillChapterSelectOptions(
           document.getElementById('shadow-chapter-select'),
@@ -7023,7 +7274,7 @@
             return;
           }
           const now = Date.now();
-          const dt = Math.max(0, now - drillState.lastTickAt);
+          const dt = Math.min(250, Math.max(0, now - drillState.lastTickAt));
           drillState.lastTickAt = now;
           drillState.remainingMs = Math.max(0, drillState.remainingMs - dt);
           const pct = (drillState.remainingMs / drillState.paceMs) * 100;
@@ -7302,7 +7553,7 @@
                   renderMasteryDotsHtml(r.masteryCount) +
                   '<span>Ch ' + escapeHtml(entry.chapter.number) + '</span>' +
                   '<span>' + escapeHtml(dueText) + '</span>' +
-                  (r.lapseCount > 0 ? '<span style="color:var(--danger);font-weight:700;">' + r.lapseCount + ' lapse</span>' : '') +
+                  (r.lapseCount > 0 && r.masteryCount < 3 ? '<span style="color:var(--danger);font-weight:700;">' + r.lapseCount + ' lapse</span>' : '') +
                 '</div>' +
               '</div>' +
               '<div class="vocab-item-actions">' +
@@ -7391,6 +7642,9 @@
           return;
         }
 
+        if (mode === 'audio-first') {
+          state.settings.audioFirstMode = true;
+        }
         TTS.unlock();
         lastAutoSpokenCardKey = null;
 
@@ -7808,7 +8062,11 @@
         if (isAudioFirstBlind && lastAutoSpokenCardKey !== cardKey) {
           lastAutoSpokenCardKey = cardKey;
           setTimeout(function () {
-            if (!cardFlipped && state.settings.audioFirstMode) {
+            const sessionEl = document.getElementById('view-session');
+            const curSess = state.activeSession;
+            const curEntry = curSess && Array.isArray(curSess.queue) ? curSess.queue[curSess.currentIndex] : null;
+            const curKey = curSess && curEntry ? (curSess.currentIndex + ':' + curEntry.itemId) : null;
+            if (sessionEl && sessionEl.classList.contains('active') && !cardFlipped && state.settings.audioFirstMode && curKey === cardKey) {
               TTS.speak(wordSpeech, state.settings.ttsRate, state.settings.preferredVoiceURI, document.getElementById('fc-audio-1'));
             }
           }, 120);
@@ -7926,9 +8184,7 @@
               if (i === cs.activeBlankIdx) cls += ' active-slot';
               if (val) cls += ' filled';
             }
-            const shown = cs.submitted && cs.result && cs.result.perBlank[i] === 'wrong'
-              ? answers[i]
-              : (val || '___');
+            const shown = val || '___';
             sentenceHtml += '<button type="button" class="' + cls + '" data-blank-idx="' + i + '">' +
               escapeHtml(shown) + '</button>';
           }
@@ -7996,7 +8252,7 @@
           btn.addEventListener('click', function () {
             if (cs.submitted) return;
             const bIdx = Number(btn.dataset.blankIdx);
-            if (cs.mode === 'wordbank' && cs.bankSlots[bIdx] !== -1) {
+            if (cs.mode === 'wordbank' && (cs.bankSlots[bIdx] !== -1 || cs.userAnswers[bIdx])) {
               cs.bankSlots[bIdx] = -1;
               cs.userAnswers[bIdx] = '';
             }
@@ -8022,6 +8278,7 @@
             cs.activeBlankIdx = idx;
           });
           inp.addEventListener('input', function () {
+            cs.bankSlots[idx] = -1;
             cs.userAnswers[idx] = inp.value;
             const blankBtn = stage.querySelector('[data-blank-idx="' + idx + '"]');
             if (blankBtn) {
@@ -8470,7 +8727,7 @@
 
       function applyChapterImport(rawText) {
         const resultEl = document.getElementById('import-chapters-result');
-        const val = validateChaptersPayload(rawText);
+        const val = validateChaptersPayload(rawText, { existingChapters: chapters });
         if (!val.ok) {
           resultEl.innerHTML =
             '<div class="inline-notice error">' +
@@ -8500,11 +8757,21 @@
           if (crossMixInitialized) crossMixSelectedChapterIds.add(incoming.id);
         });
         rebuildChapterCache();
-        persistState();
+        const saveRes = persistState();
         renderDataView();
 
         const newNouns = getArticleDrillNouns(val.chapters).length;
         const newSentences = getShadowingSentences(val.chapters).length;
+        if (!saveRes.ok) {
+          resultEl.innerHTML =
+            '<div class="inline-notice error">' +
+              '<strong>Imported in memory only — storage save failed:</strong> ' +
+              added + ' added, ' + updated + ' updated, but browser storage could not persist them (' +
+              escapeHtml(saveRes.error || 'quota or restricted mode') + '). Export a backup before closing this tab.' +
+            '</div>';
+          showToast('Import saved in memory only — storage full/restricted', 'error');
+          return true;
+        }
         resultEl.innerHTML =
           '<div class="inline-notice success">' +
             '<strong>Import successful!</strong> ' +
@@ -8558,8 +8825,18 @@
             pendingRestoreBackup = null;
             rebuildChapterCache();
             applyTheme(state.settings.theme);
-            persistState();
+            const saveRes = persistState();
             renderDataView();
+            if (!saveRes.ok) {
+              feedbackEl.innerHTML =
+                '<div class="inline-notice error">' +
+                  '<strong>Backup loaded in memory only — storage save failed:</strong> ' +
+                  escapeHtml(saveRes.error || 'quota or restricted mode') +
+                  '. Keep this tab open and export or free storage.' +
+                '</div>';
+              showToast('Backup loaded in memory only — storage full/restricted', 'error');
+              return;
+            }
             feedbackEl.innerHTML = '<div class="inline-notice success"><strong>Backup restored successfully.</strong></div>';
             showToast('Backup restored', 'success');
           }
@@ -8618,10 +8895,11 @@
         });
         document.getElementById('audio-first-chapter-select').addEventListener('change', function (e) {
           audioFirstChapterScope = e.target.value;
+          const list = filterChaptersByIds(chapters, audioFirstChapterScope === 'all' ? null : [audioFirstChapterScope]);
+          const cnt = list.reduce(function (sum, c) { return sum + (c.vocab || []).length; }, 0);
+          document.getElementById('btn-start-audio-first').disabled = cnt === 0;
         });
         document.getElementById('btn-start-audio-first').addEventListener('click', function () {
-          state.settings.audioFirstMode = true;
-          persistState();
           if (audioFirstChapterScope === 'all') {
             startNewSession(null, 'audio-first', state.settings.defaultSessionMinutes, {
               chapterIds: chapters.map(function (c) { return c.id; })
@@ -8744,6 +9022,9 @@
 
         // Visibility & pagehide auto-pause snapshot
         document.addEventListener('visibilitychange', function () {
+          if (drillState && !drillState.finished) {
+            drillState.lastTickAt = Date.now();
+          }
           if (document.hidden && state.activeSession && !sessionFinishedSummary) {
             if (!state.activeSession.untimed && !state.activeSession.paused) {
               state.activeSession.paused = true;

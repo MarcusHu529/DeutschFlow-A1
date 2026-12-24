@@ -139,6 +139,95 @@ class ObsidianToJsonTests(unittest.TestCase):
         self.assertEqual(chapters[0]["grammar"][0]["fullSentenceDe"], "Wir treffen uns am Samstag um 14 Uhr.")
         self.assertEqual(chapters[0]["grammar"][1]["fullSentenceDe"], "Der Unterricht fängt um 8:30 Uhr an.")
 
+    def test_hyphenated_german_words_parse_cleanly(self) -> None:
+        md = """## Kapitel 7: Alltag | Everyday Life
+### Vokabeln
+- die E-Mail (die E-Mails) - email | Ich schreibe eine E-Mail. | I write an email.
+- die U-Bahn (die U-Bahnen) - subway | Die U-Bahn kommt gleich. | The subway is arriving soon.
+- das T-Shirt (die T-Shirts) - t-shirt | Das T-Shirt ist blau. | The t-shirt is blue.
+"""
+        chapters = mod.parse_markdown(md)
+        self.assertEqual(mod.validate_chapters(chapters), [])
+        words = [(v["article"], v["word"]) for v in chapters[0]["vocab"]]
+        self.assertEqual(
+            words,
+            [("die", "E-Mail"), ("die", "U-Bahn"), ("das", "T-Shirt")],
+        )
+
+    def test_cloze_wordbank_missing_or_insufficient_duplicates_rejected(self) -> None:
+        missing_md = """## Kapitel 8: Cloze | Cloze
+### Cloze
+- sentence: Ich ___ Deutsch.
+  answers: lerne
+  bank: komme, wohne
+"""
+        with self.assertRaises(ValueError):
+            mod.parse_markdown(missing_md)
+
+        dup_md = """## Kapitel 8: Cloze | Cloze
+### Cloze
+- sentence: Er ___ da und sie ___ hier.
+  answers: ist, ist
+  bank: ist, sind, bist
+"""
+        with self.assertRaises(ValueError):
+            mod.parse_markdown(dup_md)
+
+        chapters = mod.parse_markdown(SAMPLE_MD)
+        chapters[0]["cloze"][0]["wordBank"] = ["komme", "wohne"]
+        chapters[0]["cloze"][0]["answers"] = ["komme", "komme"]
+        errors = mod.validate_chapters(chapters)
+        self.assertTrue(any("wordBank missing expected answer" in err for err in errors))
+
+    def test_grammar_conjugation_and_reorder_validation(self) -> None:
+        bad_conj_one_opt = """## Kapitel 9: G | G
+### Grammar
+- type: conjugation
+  q_de: Wo ___ du?
+  answer: wohnst
+  options: wohne, wohnst, wohnt
+  correct: 0
+"""
+        with self.assertRaises(ValueError):
+            mod.parse_markdown(bad_conj_one_opt)
+
+        bad_conj_missing_correct = """## Kapitel 9: G | G
+### Grammar
+- type: conjugation
+  q_de: Wo ___ du?
+  answer: wohnst
+  options: wohne | wohnst
+"""
+        with self.assertRaises(ValueError):
+            mod.parse_markdown(bad_conj_missing_correct)
+
+        bad_conj_mismatch = """## Kapitel 9: G | G
+### Grammar
+- type: conjugation
+  q_de: Wo ___ du?
+  answer: wohnst
+  options: wohne | wohnt
+  correct: 1
+"""
+        with self.assertRaises(ValueError):
+            mod.parse_markdown(bad_conj_mismatch)
+
+        bad_reorder = """## Kapitel 9: G | G
+### Grammar
+- type: reorder
+  tokens: Ich | komme | hier.
+  order: Ich | wohne | dort.
+"""
+        with self.assertRaises(ValueError):
+            mod.parse_markdown(bad_reorder)
+
+        chapters = mod.parse_markdown(SAMPLE_MD)
+        chapters[0]["grammar"][1]["options"] = ["wohne"]
+        chapters[0]["grammar"][2]["tokens"] = ["Heute", "lerne", "ich", "hier.", "Wien"]
+        errors = mod.validate_chapters(chapters)
+        self.assertTrue(any("conjugation options must have at least 2 entries" in e for e in errors))
+        self.assertTrue(any("exact same tokens" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

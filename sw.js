@@ -1,5 +1,5 @@
 /* DeutschFlow A1 — Lightweight Offline Service Worker */
-const CACHE_NAME = 'deutschflow-a1-v1';
+const CACHE_NAME = 'deutschflow-a1-v2';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -48,8 +48,15 @@ self.addEventListener('fetch', function (event) {
       fetch(req).then(function (res) {
         if (res && res.ok) {
           const clone = res.clone();
+          const aliasClone = (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'))
+            ? res.clone()
+            : null;
           caches.open(CACHE_NAME).then(function (cache) {
             cache.put(req, clone);
+            if (aliasClone) {
+              const aliasKey = url.pathname.endsWith('/') ? './index.html' : './';
+              cache.put(aliasKey, aliasClone);
+            }
           });
         }
         return res;
@@ -62,19 +69,27 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // Cache-first for icons/manifest/static assets
+  // Stale-while-revalidate for icons/manifest/static assets
   event.respondWith(
     caches.match(req).then(function (cached) {
-      if (cached) return cached;
-      return fetch(req).then(function (res) {
+      const networkPromise = fetch(req).then(function (res) {
         if (res && res.ok) {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then(function (cache) {
-            cache.put(req, clone);
+          return caches.open(CACHE_NAME).then(function (cache) {
+            return cache.put(req, clone);
+          }).then(function () {
+            return res;
           });
         }
         return res;
+      }).catch(function () {
+        return cached;
       });
+      if (cached) {
+        event.waitUntil(networkPromise);
+        return cached;
+      }
+      return networkPromise;
     })
   );
 });

@@ -54,7 +54,7 @@ A zero-backend, single-file mobile-first PWA (EN / DE bilingual) for German A1 l
 - **路径 B（Python 脚本）**：
   ```bash
   python3 scripts/obsidian_to_json.py path/to/kapitel_04.md -o kapitel_04.json
-  # 如已安装 pypdf 或 pymupdf，可附带 PDF：
+  # 可选附带 PDF 仅用于校验提取字数并写入 sourceNote，PDF 自动解析请使用上方路径 A AI Prompt：
   python3 scripts/obsidian_to_json.py path/to/kapitel_04.md --pdf path/to/kapitel_04.pdf -o kapitel_04.json
   ```
 - 参考模板：[sample-chapters/kapitel_01_03_starter.json](sample-chapters/kapitel_01_03_starter.json)
@@ -115,7 +115,7 @@ A zero-backend, single-file mobile-first PWA (EN / DE bilingual) for German A1 l
 
 ## 🧪 运行测试 / Tests
 
-当前覆盖 **32 项 JS 单元测试**与 **5 项 Python 转换脚本测试**：
+当前覆盖 **43 项 JS 单元测试**与 **8 项 Python 转换脚本测试**：
 
 ```bash
 node --test tests/engine.test.mjs

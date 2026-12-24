@@ -1117,4 +1117,414 @@ test('Shadowing.startRecording passes raw audio constraints and falls back only 
   assert.match(errMsg, /permission denied/i);
 });
 
+test('SRS blocks early mastered promotion when ts < nextReviewAt and advances once due', () => {
+  const t0 = 1_700_000_000_000;
+  const first = DF.SRS.rateWord(DF.SRS.getDefaultRecord(), 'mastered', t0).nextRecord;
+  assert.equal(first.masteryCount, 1);
+  const dueAt = first.nextReviewAt;
 
+  // Reviewing 10 seconds later must NOT skip the 12h window
+  const early = DF.SRS.rateWord(first, 'mastered', t0 + 10_000);
+  assert.equal(early.nextRecord.masteryCount, 1);
+  assert.equal(early.nextRecord.reviewCount, 2);
+  assert.equal(early.nextRecord.nextReviewAt, dueAt);
+  assert.equal(early.nextRecord.status, 'learning');
+  assert.equal(early.reinsertOffset, null);
+
+  // Reviewing at dueAt advances normally to 2/3
+  const onTime = DF.SRS.rateWord(early.nextRecord, 'mastered', dueAt);
+  assert.equal(onTime.nextRecord.masteryCount, 2);
+  assert.equal(onTime.nextRecord.nextReviewAt, dueAt + 2 * DF.SRS.DAY_MS);
+});
+
+test('Re-mastered lapsed words exit Hard & Mistakes, lapsed-all queue, and Review lapsed filter', () => {
+  const now = 1_700_000_000_000;
+  const remasteredRec = {
+    masteryCount: 3,
+    reviewCount: 6,
+    lapseCount: 2,
+    status: 'mastered',
+    lastReviewedAt: now - 1000,
+    nextReviewAt: now + 7 * DF.SRS.DAY_MS,
+    consolidationLevel: 0
+  };
+  const activeLapsedRec = {
+    masteryCount: 1,
+    reviewCount: 4,
+    lapseCount: 1,
+    status: 'learning',
+    lastReviewedAt: now - 1000,
+    nextReviewAt: now - 500,
+    consolidationLevel: 0
+  };
+  const testState = {
+    srs: {
+      ch01_v01: remasteredRec,
+      ch01_v02: activeLapsedRec
+    },
+    exerciseProgress: { cloze: {}, grammar: {} }
+  };
+
+  const stats = DF.computeGlobalStats(DF.BUILTIN_CHAPTERS, testState, now);
+  assert.equal(stats.lapsedWords, 1);
+  assert.equal(stats.hardCount, 1);
+
+  const lapsedQueue = DF.SessionEngine.buildSessionQueue({
+    chapters: DF.BUILTIN_CHAPTERS,
+    mode: 'lapsed-all',
+    state: testState,
+    now
+  });
+  assert.deepEqual(Array.from(lapsedQueue, (q) => q.itemId), ['ch01_v02']);
+
+  const entries = [
+    { vocab: DF.BUILTIN_CHAPTERS[0].vocab[0], chapter: DF.BUILTIN_CHAPTERS[0], rec: remasteredRec },
+    { vocab: DF.BUILTIN_CHAPTERS[0].vocab[1], chapter: DF.BUILTIN_CHAPTERS[0], rec: activeLapsedRec }
+  ];
+  const filtered = DF.SessionEngine.filterVocabularyEntries(entries, 'lapsed', '', now);
+  assert.deepEqual(Array.from(filtered, (e) => e.vocab.id), ['ch01_v02']);
+});
+
+test('buildSessionQueue mixed prioritizes unseen words before cooling-down learning words', () => {
+  const now = 1_700_000_000_000;
+  const ch = DF.BUILTIN_CHAPTERS[0]; // 12 vocab items
+  const srs = {};
+  // Mark first 8 words as reviewed (not due, still learning)
+  for (let i = 0; i < 8; i += 1) {
+    srs[ch.vocab[i].id] = {
+      masteryCount: 1,
+      reviewCount: 1,
+      lapseCount: 0,
+      status: 'learning',
+      lastReviewedAt: now - 1000,
+      nextReviewAt: now + 12 * DF.SRS.HOUR_MS
+    };
+  }
+  const queue = DF.SessionEngine.buildSessionQueue({
+    chapters: DF.BUILTIN_CHAPTERS,
+    chapterId: ch.id,
+    mode: 'mixed',
+    state: { srs, exerciseProgress: { cloze: {}, grammar: {} } },
+    now
+  });
+  const vocabIds = queue.filter((q) => q.kind === 'vocab').map((q) => q.itemId);
+  assert.equal(vocabIds.length, 8);
+  // All 4 unseen words (v09..v12) must appear first
+  assert.deepEqual(Array.from(vocabIds.slice(0, 4)), ['ch01_v09', 'ch01_v10', 'ch01_v11', 'ch01_v12']);
+});
+
+test('Validator enforces cross-chapter ID uniqueness, empty word after strip, cloze multiplicity, conjugation options, and reorder multiset', () => {
+  // Cross-chapter collision rejected
+  const crossDup = DF.Validator.validateChaptersPayload({
+    schemaVersion: '1.0',
+    chapters: [{
+      id: 'ch04',
+      number: 4,
+      titleDe: 'Neu',
+      titleEn: 'New',
+      vocab: [{ id: 'ch01_v01', article: 'der', word: 'Tisch', meaningEn: 'table' }],
+      cloze: [],
+      grammar: []
+    }]
+  }, { existingChapters: DF.BUILTIN_CHAPTERS });
+  assert.equal(crossDup.ok, false);
+  assert.ok(crossDup.errors.some((e) => e.includes('already exists in chapter "ch01"')));
+
+  // Same-chapter update keeps existing IDs without collision
+  const sameChUpdate = DF.Validator.validateChaptersPayload({
+    schemaVersion: '1.0',
+    chapters: [DF.BUILTIN_CHAPTERS[0]]
+  }, { existingChapters: DF.BUILTIN_CHAPTERS });
+  assert.equal(sameChUpdate.ok, true, sameChUpdate.errors.join('; '));
+
+  // Empty word after stripping article prefix rejected
+  const emptyAfterStrip = DF.Validator.validateChaptersPayload({
+    chapters: [{
+      id: 'ch99', number: 99, titleDe: 'T', titleEn: 'T',
+      vocab: [{ id: 'ch99_v01', article: 'der', word: 'der   ', meaningEn: 'the' }]
+    }]
+  });
+  assert.equal(emptyAfterStrip.ok, false);
+  assert.ok(emptyAfterStrip.errors.some((e) => e.includes('after stripping article prefix')));
+
+  // Duplicate cloze answers require matching multiplicity in wordBank
+  const dupAnsCloze = DF.Validator.validateChaptersPayload({
+    chapters: [{
+      id: 'ch99', number: 99, titleDe: 'T', titleEn: 'T',
+      cloze: [{
+        id: 'ch99_c01',
+        sentenceParts: ['Er ', ' da und sie ', ' hier.'],
+        answers: ['ist', 'ist'],
+        wordBank: ['ist', 'sind', 'bist']
+      }]
+    }]
+  });
+  assert.equal(dupAnsCloze.ok, false);
+  assert.ok(dupAnsCloze.errors.some((e) => e.includes('missing expected answer "ist"')));
+
+  // Empty answer string in cloze rejected
+  const emptyAns = DF.Validator.validateChaptersPayload({
+    chapters: [{
+      id: 'ch99', number: 99, titleDe: 'T', titleEn: 'T',
+      cloze: [{
+        id: 'ch99_c02',
+        sentenceParts: ['A ', ' B'],
+        answers: ['   '],
+        wordBank: ['a']
+      }]
+    }]
+  });
+  assert.equal(emptyAns.ok, false);
+  assert.ok(emptyAns.errors.some((e) => e.includes('empty strings')));
+
+  // Conjugation with options missing correctIndex or mismatched answer rejected
+  const missingIdx = DF.Validator.validateChaptersPayload({
+    chapters: [{
+      id: 'ch99', number: 99, titleDe: 'T', titleEn: 'T',
+      grammar: [{
+        id: 'ch99_g01', type: 'conjugation', questionDe: 'Du ___ hier.',
+        answer: 'wohnst', options: ['wohne', 'wohnst']
+      }]
+    }]
+  });
+  assert.equal(missingIdx.ok, false);
+  assert.ok(missingIdx.errors.some((e) => e.includes('correctIndex')));
+
+  const mismatchAns = DF.Validator.validateChaptersPayload({
+    chapters: [{
+      id: 'ch99', number: 99, titleDe: 'T', titleEn: 'T',
+      grammar: [{
+        id: 'ch99_g02', type: 'conjugation', questionDe: 'Du ___ hier.',
+        answer: 'wohnst', options: ['wohne', 'wohnt'], correctIndex: 1
+      }]
+    }]
+  });
+  assert.equal(mismatchAns.ok, false);
+  assert.ok(mismatchAns.errors.some((e) => e.includes('must match "answer"')));
+
+  // Reorder with different tokens rejected
+  const badReorder = DF.Validator.validateChaptersPayload({
+    chapters: [{
+      id: 'ch99', number: 99, titleDe: 'T', titleEn: 'T',
+      grammar: [{
+        id: 'ch99_g03', type: 'reorder',
+        tokens: ['Ich', 'komme', 'hier.'],
+        correctOrder: ['Ich', 'wohne', 'dort.']
+      }]
+    }]
+  });
+  assert.equal(badReorder.ok, false);
+  assert.ok(badReorder.errors.some((e) => e.includes('exact same tokens')));
+});
+
+test('validateBackupPayload rejects array fields and cross-chapter ID collisions; sanitizeActiveSession drops prototype keys', () => {
+  const arrBackup = DF.Validator.validateBackupPayload({
+    backupVersion: '1.0',
+    srs: {},
+    exerciseProgress: [],
+    settings: [],
+    activeSession: []
+  });
+  assert.equal(arrBackup.ok, false);
+  assert.ok(arrBackup.errors.some((e) => e.includes('exerciseProgress')));
+  assert.ok(arrBackup.errors.some((e) => e.includes('settings')));
+  assert.ok(arrBackup.errors.some((e) => e.includes('activeSession')));
+
+  const collidingBackup = DF.Validator.validateBackupPayload({
+    backupVersion: '1.0',
+    srs: {},
+    exerciseProgress: { cloze: {}, grammar: {} },
+    customChapters: [{
+      id: 'ch09', number: 9, titleDe: 'K', titleEn: 'K',
+      vocab: [{ id: 'ch01_v01', article: 'der', word: 'Stuhl', meaningEn: 'chair' }]
+    }]
+  });
+  assert.equal(collidingBackup.ok, false);
+  assert.ok(collidingBackup.errors.some((e) => e.includes('already exists in chapter "ch01"')));
+
+  const protoSess = DF.SessionEngine.sanitizeActiveSession({
+    queue: [
+      { kind: 'vocab', itemId: 'toString' },
+      { kind: 'vocab', itemId: 'constructor' },
+      { kind: 'vocab', itemId: '__proto__' }
+    ],
+    currentIndex: 0
+  }, DF.BUILTIN_CHAPTERS);
+  assert.equal(protoSess, null);
+});
+
+test('TTS.speak suppresses onEnd when interrupted by TTS.stop or a superseding TTS.speak call', () => {
+  const utterances = [];
+  class MockUtterance {
+    constructor(text) {
+      this.text = text;
+      this.lang = '';
+      this.rate = 1;
+      this.pitch = 1;
+      this.onend = null;
+      this.onerror = null;
+    }
+  }
+  const mockSynth = {
+    getVoices: () => [{ name: 'Anna', lang: 'de-DE', localService: true, voiceURI: 'anna' }],
+    speak: (u) => { utterances.push(u); },
+    cancel: () => {
+      const last = utterances[utterances.length - 1];
+      if (last && typeof last.onerror === 'function') {
+        last.onerror({ error: 'canceled' });
+      }
+    }
+  };
+  const sandbox = {
+    window: {
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      speechSynthesis: mockSynth,
+      SpeechSynthesisUtterance: MockUtterance
+    },
+    console, Date, Math, JSON, Set, Map, Array, Object, Number, String, Boolean,
+    Error, RegExp, Promise, Blob, setTimeout, clearTimeout, setInterval, clearInterval
+  };
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const match = html.match(/<script>([\s\S]*?)<\/script>/);
+  vm.createContext(sandbox);
+  vm.runInContext(match[1], sandbox, { filename: 'index.html' });
+  const tts = sandbox.window.DeutschFlow.TTS;
+
+  let firstEnded = false;
+  let secondEnded = false;
+  const btn1 = { classes: new Set(), classList: { add(c) { this.classes = c; }, remove(c) { btn1.removed = c; } } };
+  const btn2 = { removed: null, classList: { add() {}, remove(c) { btn2.removed = c; } } };
+
+  tts.speak('Hallo Welt', 1.0, '', btn1, () => { firstEnded = true; });
+  // Superseding speak cancels first utterance asynchronously / synchronously
+  tts.speak('Guten Tag', 1.0, '', btn2, () => { secondEnded = true; });
+  assert.equal(firstEnded, false);
+  // Even if the first utterance later fires onend, it must be ignored
+  utterances[0].onend();
+  assert.equal(firstEnded, false);
+  assert.equal(btn2.removed, null);
+
+  // Stop suppresses second utterance's callback even if onerror/onend fires afterward
+  tts.stop();
+  utterances[1].onend();
+  assert.equal(secondEnded, false);
+
+  // Normal completion fires onEnd
+  let thirdEnded = false;
+  tts.speak('Danke', 1.0, '', null, () => { thirdEnded = true; });
+  utterances[utterances.length - 1].onend();
+  assert.equal(thirdEnded, true);
+});
+
+test('Shadowing resolves warmup cancellation without hanging and ignores stale async take after restart', async () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+  const recorders = [];
+  const decodeResolvers = [];
+  let urlSeq = 0;
+
+  class FakeAudioContext {
+    constructor() { this.state = 'running'; }
+    decodeAudioData(_buf, resolve) {
+      decodeResolvers.push(resolve);
+    }
+  }
+  class FakeMediaRecorder {
+    static isTypeSupported() { return false; }
+    constructor(stream) {
+      this.stream = stream;
+      this.state = 'inactive';
+      this.mimeType = 'audio/mp4';
+      this.ondataavailable = null;
+      this.onstop = null;
+      recorders.push(this);
+    }
+    start() { this.state = 'recording'; }
+    stop() {
+      this.state = 'inactive';
+      if (this.ondataavailable) this.ondataavailable({ data: new Blob(['abc'], { type: 'audio/mp4' }) });
+      if (this.onstop) this.onstop();
+    }
+  }
+  let trackStops = 0;
+  const fakeStream = { getTracks: () => [{ stop: () => { trackStops += 1; } }] };
+  const sandbox = {
+    window: {
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      MediaRecorder: FakeMediaRecorder,
+      AudioContext: FakeAudioContext
+    },
+    navigator: {
+      mediaDevices: { getUserMedia: () => Promise.resolve(fakeStream) }
+    },
+    URL: {
+      createObjectURL: () => 'blob:take-' + (++urlSeq),
+      revokeObjectURL: () => {}
+    },
+    console, Date, Math, JSON, Set, Map, Array, Object, Number, String, Boolean,
+    Error, RegExp, Promise, Blob, Float32Array, ArrayBuffer, DataView,
+    setTimeout, clearTimeout, setInterval, clearInterval
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(scriptMatch[1], sandbox, { filename: 'index.html' });
+  const sh = sandbox.window.DeutschFlow.Shadowing;
+
+  // Case 1: stopRecording during warmupMs > 0 resolves startRecording() to false promptly
+  const warmupPromise = sh.startRecording({ warmupMs: 5000 });
+  await new Promise((r) => setTimeout(r, 15));
+  sh.stopRecording();
+  const warmupResult = await Promise.race([
+    warmupPromise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('warmupPromise hung!')), 500))
+  ]);
+  assert.equal(warmupResult, false);
+
+  // Case 2: Slow normalizeRecordedBlob from Take 1 is discarded once Take 2 starts
+  const stops = [];
+  await sh.startRecording({
+    warmupMs: 0,
+    slotKey: 's1',
+    onStop: (res) => stops.push({ take: 1, res })
+  });
+  sh.stopRecording();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(decodeResolvers.length, 1);
+
+  await sh.startRecording({
+    warmupMs: 0,
+    slotKey: 's1',
+    onStop: (res) => stops.push({ take: 2, res })
+  });
+  // Finish Take 1 decode AFTER Take 2 started
+  decodeResolvers[0]({
+    numberOfChannels: 1,
+    length: 10,
+    sampleRate: 16000,
+    getChannelData: () => new Float32Array(10)
+  });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(stops.length, 0, 'Stale Take 1 must not invoke onStop during active Take 2');
+  assert.equal(sh.isRecording(), true);
+
+  // Finish Take 2 normally
+  sh.stopRecording();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(decodeResolvers.length, 2);
+  decodeResolvers[1]({
+    numberOfChannels: 1,
+    length: 10,
+    sampleRate: 16000,
+    getChannelData: () => new Float32Array(10)
+  });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(stops.length, 1);
+  assert.equal(stops[0].take, 2);
+
+  // Case 3: cleanup() while actively recording immediately stops tracks and clears recording state
+  const stopsBeforeCleanup = trackStops;
+  await sh.startRecording({ warmupMs: 0, slotKey: 's2' });
+  assert.equal(sh.isRecording(), true);
+  sh.cleanup();
+  assert.equal(sh.isRecording(), false);
+  assert.ok(trackStops > stopsBeforeCleanup, 'cleanup() must immediately stop active mic tracks');
+});

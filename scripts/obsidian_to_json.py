@@ -53,6 +53,7 @@ Example Markdown format:
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import re
 import sys
@@ -65,7 +66,7 @@ ALLOWED_GRAMMAR_TYPES = {"mcq", "conjugation", "reorder"}
 CHAPTER_RE = re.compile(r"^##\s+Kapitel\s+(\d+)\s*[:\-–—]?\s*(.+?)\s*$")
 SECTION_RE = re.compile(r"^###\s+(.+?)\s*$")
 VOCAB_RE = re.compile(
-    r"^(?:(die\s+\(Pl\.\)|der|die|das)\s+)?([^(|\-]+?)(?:\s*\(([^)]*)\))?\s+[-–—]\s+([^|]+?)(?:\s*\|\s*(.*))?$",
+    r"^(?:(die\s+\(Pl\.\)|der|die|das)\s+)?([^(|]+?)(?:\s*\(([^)]*)\))?\s+[-–—]\s+([^|]+?)(?:\s*\|\s*(.*))?$",
     re.UNICODE,
 )
 
@@ -119,6 +120,15 @@ def _build_cloze_item(ch_prefix: str, idx: int, fields: Dict[str, str]) -> Dict[
             f"must equal answers length + 1 ({len(answers) + 1})."
         )
     bank = split_csv(fields.get("bank", "")) or list(answers)
+    answer_counts = Counter(answers)
+    bank_counts = Counter(bank)
+    for ans, needed in answer_counts.items():
+        found = bank_counts.get(ans, 0)
+        if found < needed:
+            raise ValueError(
+                f"{ch_prefix} cloze #{idx}: wordBank missing expected answer '{ans}' "
+                f"(needed {needed}, found {found})."
+            )
     # Assemble full sentence if not explicitly provided
     if fields.get("full"):
         full_sentence = fields["full"]
@@ -196,9 +206,19 @@ def _build_grammar_item(ch_prefix: str, idx: int, fields: Dict[str, str]) -> Dic
             item["answer"] = fields["answer"]
         if fields.get("options"):
             options = split_pipe(fields["options"])
-            correct = int(fields.get("correct", "0"))
+            if len(options) < 2:
+                raise ValueError(f"{ch_prefix} grammar #{idx}: conjugation options must have at least 2 entries.")
+            correct_raw = fields.get("correct")
+            if correct_raw is None or not str(correct_raw).strip():
+                raise ValueError(f"{ch_prefix} grammar #{idx}: conjugation with options requires 'correct' index.")
+            correct = int(correct_raw)
             if correct < 0 or correct >= len(options):
                 raise ValueError(f"{ch_prefix} grammar #{idx}: correct index {correct} out of bounds.")
+            if "answer" in item and options[correct].strip() != item["answer"].strip():
+                raise ValueError(
+                    f"{ch_prefix} grammar #{idx}: options[{correct}] ('{options[correct]}') "
+                    f"does not match answer ('{item['answer']}')."
+                )
             item["options"] = options
             item["correctIndex"] = correct
         if "answer" not in item and "options" not in item:
@@ -217,6 +237,8 @@ def _build_grammar_item(ch_prefix: str, idx: int, fields: Dict[str, str]) -> Dic
         order = split_pipe(fields.get("order", ""))
         if len(tokens) < 2 or len(tokens) != len(order):
             raise ValueError(f"{ch_prefix} grammar #{idx}: reorder tokens and order lengths must match (>=2).")
+        if sorted(t.strip() for t in tokens) != sorted(o.strip() for o in order):
+            raise ValueError(f"{ch_prefix} grammar #{idx}: reorder tokens and order must contain the exact same tokens.")
         item["tokens"] = tokens
         item["correctOrder"] = order
         item["fullSentenceDe"] = fields.get("full") or " ".join(order)
@@ -376,6 +398,10 @@ def validate_chapters(chapters: List[Dict[str, Any]]) -> List[str]:
             seen_item_ids.add(vid)
             if v.get("article", "") not in ALLOWED_ARTICLES:
                 errors.append(f"{cid}.vocab[{v_idx}]: invalid article '{v.get('article')}'")
+            if not str(v.get("word", "")).strip():
+                errors.append(f"{cid}.vocab[{v_idx}]: missing word")
+            if not str(v.get("meaningEn", "")).strip():
+                errors.append(f"{cid}.vocab[{v_idx}]: missing meaningEn")
 
         for cl_idx, cl in enumerate(ch.get("cloze", [])):
             clid = cl.get("id", "")
@@ -384,18 +410,60 @@ def validate_chapters(chapters: List[Dict[str, Any]]) -> List[str]:
             seen_item_ids.add(clid)
             parts = cl.get("sentenceParts", [])
             ans = cl.get("answers", [])
+            if not ans or any(not str(a).strip() for a in ans):
+                errors.append(f"{cid}.cloze[{cl_idx}]: answers must be a non-empty list of non-empty strings")
             if len(parts) != len(ans) + 1:
                 errors.append(
                     f"{cid}.cloze[{cl_idx}]: sentenceParts ({len(parts)}) != answers + 1 ({len(ans) + 1})"
                 )
+            bank = cl.get("wordBank", [])
+            if bank:
+                ans_counts = Counter(str(a).strip() for a in ans if str(a).strip())
+                bank_counts = Counter(str(b).strip() for b in bank if str(b).strip())
+                for word, needed in ans_counts.items():
+                    found = bank_counts.get(word, 0)
+                    if found < needed:
+                        errors.append(
+                            f"{cid}.cloze[{cl_idx}]: wordBank missing expected answer '{word}' "
+                            f"(needed {needed}, found {found})"
+                        )
 
         for g_idx, g in enumerate(ch.get("grammar", [])):
             gid = g.get("id", "")
             if gid in seen_item_ids:
                 errors.append(f"{cid}.grammar[{g_idx}]: duplicate id '{gid}'")
             seen_item_ids.add(gid)
-            if g.get("type") not in ALLOWED_GRAMMAR_TYPES:
-                errors.append(f"{cid}.grammar[{g_idx}]: invalid grammar type '{g.get('type')}'")
+            g_type = g.get("type")
+            if g_type not in ALLOWED_GRAMMAR_TYPES:
+                errors.append(f"{cid}.grammar[{g_idx}]: invalid grammar type '{g_type}'")
+            elif g_type == "mcq":
+                options = g.get("options")
+                c_idx = g.get("correctIndex")
+                if not isinstance(options, list) or len(options) < 2:
+                    errors.append(f"{cid}.grammar[{g_idx}]: mcq requires at least 2 options")
+                elif not isinstance(c_idx, int) or isinstance(c_idx, bool) or c_idx < 0 or c_idx >= len(options):
+                    errors.append(f"{cid}.grammar[{g_idx}]: mcq correctIndex out of bounds")
+            elif g_type == "conjugation":
+                has_answer = isinstance(g.get("answer"), str) and bool(g.get("answer", "").strip())
+                has_options = "options" in g and g.get("options") is not None
+                if has_options:
+                    options = g.get("options")
+                    c_idx = g.get("correctIndex")
+                    if not isinstance(options, list) or len(options) < 2:
+                        errors.append(f"{cid}.grammar[{g_idx}]: conjugation options must have at least 2 entries")
+                    elif not isinstance(c_idx, int) or isinstance(c_idx, bool) or c_idx < 0 or c_idx >= len(options):
+                        errors.append(f"{cid}.grammar[{g_idx}]: conjugation correctIndex out of bounds")
+                    elif has_answer and str(options[c_idx]).strip() != str(g["answer"]).strip():
+                        errors.append(f"{cid}.grammar[{g_idx}]: conjugation options[correctIndex] must match answer")
+                elif not has_answer:
+                    errors.append(f"{cid}.grammar[{g_idx}]: conjugation requires answer or valid options + correctIndex")
+            elif g_type == "reorder":
+                tokens = g.get("tokens")
+                order = g.get("correctOrder")
+                if not isinstance(tokens, list) or not isinstance(order, list) or len(tokens) < 2 or len(tokens) != len(order):
+                    errors.append(f"{cid}.grammar[{g_idx}]: reorder tokens and correctOrder lengths must match (>=2)")
+                elif sorted(str(t).strip() for t in tokens) != sorted(str(o).strip() for o in order):
+                    errors.append(f"{cid}.grammar[{g_idx}]: reorder tokens and correctOrder must contain the exact same tokens")
 
     return errors
 
@@ -410,19 +478,31 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     parser.add_argument("inputs", nargs="+", help="One or more Obsidian .md files")
     parser.add_argument("-o", "--output", default="chapters.json", help="Output JSON file path")
-    parser.add_argument("--pdf", help="Optional companion textbook PDF path (requires pypdf or pymupdf)")
+    parser.add_argument(
+        "--pdf",
+        help="Optional companion textbook PDF path (text length check & source note only; use Path A AI prompt for PDF parsing)",
+    )
     args = parser.parse_args(argv)
 
     all_chapters: List[Dict[str, Any]] = []
     try:
+        pdf_name: Optional[str] = None
         if args.pdf:
-            pdf_text = extract_pdf_text(Path(args.pdf))
-            print(f"Extracted {len(pdf_text)} chars from {args.pdf}", file=sys.stderr)
+            pdf_path = Path(args.pdf)
+            pdf_text = extract_pdf_text(pdf_path)
+            pdf_name = pdf_path.name
+            print(
+                f"Extracted {len(pdf_text)} chars from {args.pdf} "
+                "(informational only — PDF text is not auto-parsed into schema items; "
+                "use docs/obsidian_prompt_template.md for AI PDF conversion).",
+                file=sys.stderr,
+            )
 
         for input_str in args.inputs:
             path = Path(input_str)
             text = path.read_text(encoding="utf-8")
-            parsed = parse_markdown(text, source_note=path.as_posix())
+            fallback_source = f"{path.as_posix()} + {pdf_name}" if pdf_name else path.as_posix()
+            parsed = parse_markdown(text, source_note=fallback_source)
             all_chapters.extend(parsed)
 
         errors = validate_chapters(all_chapters)
